@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import 'pdf_template.dart';
 import 'csv_exporter.dart';
 import 'xlsx_exporter.dart';
@@ -137,9 +138,18 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     );
   }
 
-  /// `export_success` once the share sheet returned (with how it closed);
-  /// `export_failed` when building or sharing the file threw.
-  void _logExport(String format, {ShareResult? result}) {
+  /// Whether the exported file printed the distributed misclosure.
+  bool _adjusted(MisclosureTolerance tolerance) => exportsAdjustment(
+    widget.fieldBook,
+    widget.measurements,
+    startElevation: widget.startElevation,
+    tolerance: tolerance,
+  );
+
+  /// `export_success` once the share sheet returned (with how it closed and
+  /// whether the file was [adjusted]); `export_failed` when building or
+  /// sharing the file threw.
+  void _logExport(String format, {ShareResult? result, bool adjusted = false}) {
     ref.read(analyticsServiceProvider).logEvent(
       result == null
           ? AnalyticsEvents.exportFailed
@@ -147,6 +157,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       {
         AnalyticsParams.format: format,
         AnalyticsParams.bulk: false,
+        if (result != null) AnalyticsParams.adjusted: adjusted,
         if (result != null)
           AnalyticsParams.shareStatus: switch (result.status) {
             ShareResultStatus.success => AnalyticsValues.shared,
@@ -238,7 +249,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       await file.writeAsBytes(pdfBytes);
       final shareResult = await Share.shareXFiles([XFile(file.path)]);
       shared = true;
-      _logExport(AnalyticsValues.pdf, result: shareResult);
+      _logExport(
+        AnalyticsValues.pdf,
+        result: shareResult,
+        adjusted: _adjusted(tolerance),
+      );
       await ExportHistoryRepository().record(
         ExportHistoryRecord(
           fileName: file.path.split('/').last,
@@ -283,7 +298,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       await file.writeAsString(CsvExporter.withBom(csvString));
       final shareResult = await Share.shareXFiles([XFile(file.path)]);
       shared = true;
-      _logExport(AnalyticsValues.csv, result: shareResult);
+      _logExport(
+        AnalyticsValues.csv,
+        result: shareResult,
+        adjusted: _adjusted(tolerance),
+      );
       await ExportHistoryRepository().record(
         ExportHistoryRecord(
           fileName: file.path.split('/').last,
@@ -333,7 +352,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         XFile(file.path, mimeType: XlsxExporter.mimeType),
       ]);
       shared = true;
-      _logExport(AnalyticsValues.xlsx, result: shareResult);
+      _logExport(
+        AnalyticsValues.xlsx,
+        result: shareResult,
+        adjusted: _adjusted(tolerance),
+      );
       await ExportHistoryRepository().record(
         ExportHistoryRecord(
           fileName: file.path.split('/').last,

@@ -325,6 +325,7 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
           AnalyticsParams.format: format,
           AnalyticsParams.bulk: true,
           AnalyticsParams.fileCount: fileCount,
+          AnalyticsParams.adjusted: service.lastExportAdjusted,
         });
       }
 

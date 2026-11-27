@@ -242,6 +242,18 @@
       }
     }
   },
+  "exportAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@exportAdjustmentNote": {
+    "description": "Distribution note under the table. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.",
+    "placeholders": {
+      "misclosure": {
+        "type": "String"
+      },
+      "setups": {
+        "type": "int"
+      }
+    }
+  },
   "exportBulkDeselectAll": "Clear",
   "@exportBulkDeselectAll": {
     "description": "App bar action: deselect all."
@@ -296,6 +308,10 @@
   "exportBulkTitle": "Bulk export",
   "@exportBulkTitle": {
     "description": "Bulk export screen title."
+  },
+  "exportCheckAdjustment": "Misclosure distribution",
+  "@exportCheckAdjustment": {
+    "description": "Check box / CSV / Excel label before the distribution note."
   },
   "exportCheckAllowed": "Allowed",
   "@exportCheckAllowed": {
@@ -386,9 +402,17 @@
       }
     }
   },
+  "exportColumnAdjustedRl": "Adjusted RL",
+  "@exportColumnAdjustedRl": {
+    "description": "Measurement table column: RL + correction. Derived: CsvImporter recognises and ignores it."
+  },
   "exportColumnBs": "BS",
   "@exportColumnBs": {
     "description": "Measurement table column: backsight."
+  },
+  "exportColumnCorrection": "Correction",
+  "@exportColumnCorrection": {
+    "description": "Measurement table column: distributed misclosure correction (signed). Only for books distributing their misclosure. Derived: CsvImporter recognises and ignores it."
   },
   "exportColumnCutFill": "Cut(+)/Fill(−)",
   "@exportColumnCutFill": {
@@ -768,6 +792,34 @@
     "description": "Excel worksheet (tab) name of the level book. Max 31 characters, no []:*?/\\."
   },
   "fieldbookAddTenRowsTooltip": "Add 10 rows",
+  "fieldbookAdjustmentNotApplied": "Check required — not distributed",
+  "@fieldbookAdjustmentNotApplied": {
+    "description": "Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed."
+  },
+  "fieldbookAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@fieldbookAdjustmentNote": {
+    "description": "Editor summary line when the misclosure is distributed. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.",
+    "placeholders": {
+      "misclosure": {
+        "type": "String"
+      },
+      "setups": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldbookAdjustmentOutsideTolerance": "Outside tolerance — not distributed",
+  "@fieldbookAdjustmentOutsideTolerance": {
+    "description": "Editor summary line when distribution is on but the misclosure exceeds the tolerance."
+  },
+  "fieldbookAdjustmentToggleHelp": "With a closing RL within tolerance, spreads the misclosure equally over the instrument setups and adds Correction and Adjusted RL columns.",
+  "@fieldbookAdjustmentToggleHelp": {
+    "description": "Helper under the misclosure distribution switch."
+  },
+  "fieldbookAdjustmentToggleLabel": "Distribute misclosure",
+  "@fieldbookAdjustmentToggleLabel": {
+    "description": "Switch in the editor's review panel (next to the tolerance) that distributes the misclosure over the instrument setups for this level book."
+  },
   "fieldbookArithmeticCheckResult": "Arithmetic check: {result}",
   "@fieldbookArithmeticCheckResult": {
     "description": "Validation bar headline; result is a judgement such as 'Within tolerance'.",
@@ -876,9 +928,17 @@
       }
     }
   },
+  "fieldbookColumnAdjustedRl": "Adj. RL",
+  "@fieldbookColumnAdjustedRl": {
+    "description": "Editor table header of the read-only adjusted RL column (RL + correction); must fit ~68 px."
+  },
   "fieldbookColumnBs": "BS",
   "@fieldbookColumnBs": {
     "description": "Editor table header: backsight (Spanish VAt). Keep very short."
+  },
+  "fieldbookColumnCorrection": "Corr.",
+  "@fieldbookColumnCorrection": {
+    "description": "Editor table header of the read-only distributed correction column ('−0.002'); must fit ~58 px."
   },
   "fieldbookColumnCutFill": "Cut(+)/Fill(−)",
   "@fieldbookColumnCutFill": {

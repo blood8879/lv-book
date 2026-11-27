@@ -112,5 +112,9 @@
   "exportFieldRouteLength": "Longitud del itinerario",
   "exportCheckToleranceRule": "Fórmula de tolerancia",
   "exportCheckAllowedUnavailable": "n/d (ingrese la longitud del itinerario)",
-  "exportJudgementToleranceUnavailable": "Tolerancia no disponible: ingrese la longitud del itinerario"
+  "exportJudgementToleranceUnavailable": "Tolerancia no disponible: ingrese la longitud del itinerario",
+  "exportColumnCorrection": "Corrección",
+  "exportColumnAdjustedRl": "Cota compensada",
+  "exportCheckAdjustment": "Compensación del error de cierre",
+  "exportAdjustmentNote": "Error de cierre {misclosure} repartido por igual entre {setups, plural, =1{1 estación} other{{setups} estaciones}}"
 }

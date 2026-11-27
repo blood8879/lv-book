@@ -293,6 +293,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String exportAdjustmentNote(String misclosure, int setups) {
+    return '폐합오차 $misclosure를 설치 횟수($setups회)에 비례 배분';
+  }
+
+  @override
   String get exportBulkDeselectAll => '해제';
 
   @override
@@ -345,6 +350,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get exportBulkTitle => '일괄 내보내기';
+
+  @override
+  String get exportCheckAdjustment => '폐합오차 배분';
 
   @override
   String get exportCheckAllowed => '허용';
@@ -408,7 +416,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get exportColumnAdjustedRl => '조정표고';
+
+  @override
   String get exportColumnBs => '후시(BS)';
+
+  @override
+  String get exportColumnCorrection => '보정량';
 
   @override
   String get exportColumnCutFill => '절토(+)/성토(−)';
@@ -672,6 +686,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fieldbookAddTenRowsTooltip => '10행 추가';
 
   @override
+  String get fieldbookAdjustmentNotApplied => '검산 확인 필요 — 배분하지 않음';
+
+  @override
+  String fieldbookAdjustmentNote(String misclosure, int setups) {
+    return '폐합오차 $misclosure를 설치 횟수($setups회)에 비례 배분';
+  }
+
+  @override
+  String get fieldbookAdjustmentOutsideTolerance => '허용오차 초과 — 배분하지 않음';
+
+  @override
+  String get fieldbookAdjustmentToggleHelp =>
+      '폐합 기준이 있고 허용오차 이내일 때 폐합오차를 기계 설치 횟수에 비례해 배분하고 보정량·조정표고 열을 추가합니다.';
+
+  @override
+  String get fieldbookAdjustmentToggleLabel => '폐합오차 배분';
+
+  @override
   String fieldbookArithmeticCheckResult(String result) {
     return '검산 $result';
   }
@@ -779,7 +811,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get fieldbookColumnAdjustedRl => '조정표고';
+
+  @override
   String get fieldbookColumnBs => 'BS';
+
+  @override
+  String get fieldbookColumnCorrection => '보정량';
 
   @override
   String get fieldbookColumnCutFill => '절토(+)/성토(−)';

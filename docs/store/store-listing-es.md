@@ -76,8 +76,8 @@ Todos los cálculos, controles, la prueba de dos estacas, la exportación indivi
 Sus datos se quedan en su dispositivo. Haga una copia de seguridad en cualquier momento como archivo JSON.
 ```
 
-## Release notes (es-419) — 2.4.0 (31)
+## Release notes (es-419) — 2.5.0 (32)
 
 ```
-• Nuevo en Ajustes: "Enviar estadísticas de uso" (anónimas, se pueden desactivar). Tus datos de nivelación nunca se envían.
+• Compensación del error de cierre: reparte el error entre las estaciones y muestra Corrección y Cota compensada (editor, PDF, Excel, CSV). Actívala en cada libreta desde el panel de revisión.
 ```

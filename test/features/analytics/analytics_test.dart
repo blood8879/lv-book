@@ -367,6 +367,7 @@ void main() {
       AnalyticsParams.format: AnalyticsValues.csv,
       AnalyticsParams.bulk: true,
       AnalyticsParams.fileCount: 1,
+      AnalyticsParams.adjusted: false,
     });
     // Bulk export is Pro-only: a Pro user sees no paywall.
     expect(analytics.named(AnalyticsEvents.proPaywallView), isEmpty);

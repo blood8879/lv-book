@@ -11,6 +11,7 @@ import 'package:lv_book/features/export/bulk_export_service.dart';
 import 'package:lv_book/features/fieldbook/data/measurement_repository.dart';
 import 'package:lv_book/features/fieldbook/domain/fieldbook.dart';
 import 'package:lv_book/features/fieldbook/domain/measurement.dart';
+import 'package:lv_book/features/fieldbook/domain/misclosure.dart';
 import 'package:lv_book/features/pro/pro_settings_repository.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:lv_book/l10n/l10n.dart';
@@ -159,6 +160,69 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'lastExportAdjusted: any exported book distributed its misclosure',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('lvbook_bulk_adj_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final service = BulkExportService(
+        adSettingsRepository: _ProAdSettingsRepository(),
+        proSettingsRepository: ProSettingsRepository(
+          store: MemoryProSettingsStore(),
+        ),
+        measurementRepository: _MemoryMeasurementRepository({
+          1: [
+            Measurement(
+              fieldBookId: 1,
+              orderIndex: 0,
+              stationName: 'BM.1',
+              bs: 1,
+              gh: 100,
+            ),
+            Measurement(
+              fieldBookId: 1,
+              orderIndex: 1,
+              stationName: 'END',
+              fs: 1,
+              gh: 100,
+            ),
+          ],
+        }),
+        benchMarkRepository: _MemoryBenchMarkRepository(),
+        temporaryDirectoryProvider: () async => tempDir,
+        shareFiles: (files) async {},
+      );
+      Future<bool> adjusted(FieldBook fieldBook) async {
+        await service.shareFieldBooks(
+          fieldBooks: [fieldBook],
+          format: BulkExportFormat.csv,
+          l10n: l10nKo,
+        );
+        return service.lastExportAdjusted;
+      }
+
+      final book = FieldBook(
+        id: 1,
+        projectId: 1,
+        title: 'Loop',
+        date: DateTime(2026, 11, 27),
+        startElevation: 100,
+        closingMode: ClosingReferenceMode.loop,
+      );
+      expect(await adjusted(book), isFalse);
+      expect(await adjusted(book.copyWith(distributeMisclosure: true)), isTrue);
+      expect(
+        await adjusted(
+          book.copyWith(
+            distributeMisclosure: true,
+            closingMode: ClosingReferenceMode.none,
+          ),
+        ),
+        isFalse,
+      );
+    },
+  );
 }
 
 class _ProAdSettingsRepository extends AdSettingsRepository {

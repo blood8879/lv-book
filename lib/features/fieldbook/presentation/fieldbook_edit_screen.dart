@@ -9,6 +9,7 @@ import '../domain/fieldbook.dart';
 import '../domain/measurement.dart';
 import '../domain/measurement_validation.dart';
 import '../domain/misclosure.dart';
+import '../domain/misclosure_adjustment.dart';
 import '../domain/reduction.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -50,12 +51,21 @@ const int _flexDesign = 26;
 const int _flexCutFill = 23;
 const int _flexTarget = 22;
 
+/// Misclosure distribution columns: the correction is short ('−0.004'),
+/// the adjusted RL is a full RL like the RL column.
+const int _flexCorrection = 16;
+const int _flexAdjustedRl = _flexValue;
+
 /// Narrowest table that keeps the numeric columns at their usual ≈68 pt when
 /// the Design / Cut-Fill / Target columns are shown (flex 171 instead of
 /// 100, ≈3.7 pt per flex): '100.187', 'C 12.345' and the Spanish header
 /// "Lect. obj." are never squeezed; on narrower screens the table scrolls
 /// horizontally.
 const double _designTableMinWidth = 640;
+
+/// Width per flex unit of [_designTableMinWidth]; the Correction / Adjusted
+/// RL columns widen the minimum by the same ratio.
+const double _minWidthPerFlex = _designTableMinWidth / 171;
 
 /// Cell column ids (focus/controller keys are `'<row>_<col>'`).
 const String _colBs = 'bs';
@@ -191,6 +201,14 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
   /// [_applyShowDesignLevel]).
   late bool _showDesignLevel;
 
+  /// Misclosure distribution (Correction / Adjusted RL columns; persisted
+  /// on change, see [_applyDistributeMisclosure]).
+  late bool _distributeMisclosure;
+
+  /// Distribution of the current rows (index = [_rows] index), refreshed
+  /// on every build; null when it is off or not applicable.
+  MisclosureAdjustment? _adjustment;
+
   /// Route length L (km / mi) of the K·√L tolerance (persisted on change,
   /// see [_applyRouteLength]).
   double? _routeLength;
@@ -290,6 +308,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     _closingElevation = widget.fieldBook.closingElevation;
     _reductionMethod = widget.fieldBook.reductionMethod;
     _showDesignLevel = widget.fieldBook.showDesignLevel;
+    _distributeMisclosure = widget.fieldBook.distributeMisclosure;
     _routeLength = widget.fieldBook.routeLength;
     _routeLengthController = TextEditingController(
       text: _routeLength == null ? '' : formatReadingText(_routeLength!),
@@ -546,6 +565,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
       closingElevation: _closingElevation,
       reductionMethod: _reductionMethod,
       showDesignLevel: _showDesignLevel,
+      distributeMisclosure: _distributeMisclosure,
       routeLength: _routeLength,
       memo: widget.fieldBook.memo,
       surveyor: widget.fieldBook.surveyor,
@@ -760,6 +780,43 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
       _container.read(misclosureToleranceProvider).valueOrNull ??
       MisclosureTolerance.defaults;
 
+  /// Correction / Adjusted RL columns: the book distributes its misclosure
+  /// and has a closing RL. Cells stay blank while the closure cannot be
+  /// distributed (see [_buildAdjustmentNote]), so the layout does not jump
+  /// while typing.
+  bool get _showAdjustmentColumns =>
+      _distributeMisclosure && _closingRl != null;
+
+  LevelClosureCheck _closure(MisclosureTolerance tolerance) =>
+      LevelClosureCheck.compute(
+        _toMeasurements(),
+        startElevation: _startElevation,
+        closingElevation: _closingRl,
+        tolerance: tolerance,
+        method: _reductionMethod,
+        routeLength: _routeLength,
+      );
+
+  /// Distribution over every table row (empty rows get none), so its lists
+  /// line up with [_rows]; same setups and misclosure as [_closure].
+  MisclosureAdjustment? _computeAdjustment(LevelClosureCheck closure) {
+    if (!_showAdjustmentColumns ||
+        !MisclosureAdjustment.canDistribute(closure)) {
+      return null;
+    }
+    return MisclosureAdjustment.compute([
+      for (final row in _rows)
+        Measurement(
+          fieldBookId: 0,
+          orderIndex: 0,
+          stationName: '',
+          bs: row.bs,
+          fs: row.fs,
+          gh: row.gh,
+        ),
+    ], misclosure: closure.misclosure!);
+  }
+
   MeasurementValidationResult _validate(MisclosureTolerance tolerance) =>
       MeasurementValidation.validate(
         measurements: _toMeasurements(),
@@ -776,6 +833,8 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     final tolerance =
         ref.watch(misclosureToleranceProvider).valueOrNull ??
         MisclosureTolerance.defaults;
+    final closure = _loaded ? _closure(tolerance) : null;
+    _adjustment = closure == null ? null : _computeAdjustment(closure);
     // The app-wide quick-memo FAB would cover the validation chips and the
     // closure summary pinned to the bottom; it is offered from the app bar.
     return HideQuickMemoFab(
@@ -840,7 +899,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
                     // checks and the summary; they return once it closes.
                     if (!_editingReviewPanel) ...[
                       _buildValidationBar(_validate(tolerance)),
-                      _buildSummary(tolerance),
+                      _buildSummary(closure!, tolerance.unit),
                     ],
                   ],
                 ),
@@ -1089,6 +1148,24 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     }
   }
 
+  /// Turns the misclosure distribution on/off. Only the flag is written
+  /// (like the design flag); corrections are derived, never stored.
+  Future<void> _applyDistributeMisclosure(bool distribute) async {
+    if (distribute == _distributeMisclosure) return;
+    final l10n = context.l10n;
+    setState(() => _distributeMisclosure = distribute);
+    try {
+      await _container
+          .read(fieldBookRepositoryProvider)
+          .updateDistributeMisclosure(_fieldBookWithReviewMetadata());
+      _container.invalidate(fieldBookListProvider(widget.projectId));
+    } catch (error) {
+      if (mounted) {
+        AppSnackbar.error(context, l10n.coreErrorWithDetail('$error'));
+      }
+    }
+  }
+
   /// Saves a typed route length (empty clears it); invalid text is ignored
   /// until it parses. Only the column is written, like the method/flag.
   Future<void> _applyRouteLength(String text) async {
@@ -1279,6 +1356,21 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
       ),
       const SizedBox(height: 12),
       ..._toleranceFields(),
+      // Next to the tolerance: distribution needs a closing RL within it.
+      SwitchListTile(
+        key: const ValueKey('misclosure-adjustment-switch'),
+        contentPadding: EdgeInsets.zero,
+        value: _distributeMisclosure,
+        onChanged: _applyDistributeMisclosure,
+        title: Text(
+          l10n.fieldbookAdjustmentToggleLabel,
+          style: const TextStyle(fontSize: 14),
+        ),
+        subtitle: Text(
+          l10n.fieldbookAdjustmentToggleHelp,
+          style: TextStyle(fontSize: 12, color: context.appColors.subtext),
+        ),
+      ),
       // Set once per book; changing it only changes the presentation.
       const SizedBox(height: 12),
       ReductionMethodSelector(
@@ -1304,9 +1396,22 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     ];
   }
 
-  /// Header + rows. With the Design / Cut-Fill columns the table keeps at
-  /// least [_designTableMinWidth] and scrolls horizontally on narrow phones;
-  /// without them it fills the width exactly as before.
+  /// Narrowest table width for the extra columns shown; null without any
+  /// (the table fills the width exactly as before).
+  double? get _tableMinWidth {
+    if (!_showDesignLevel && !_showAdjustmentColumns) return null;
+    final extraFlex =
+        (_showDesignLevel ? _flexDesign + _flexCutFill + _flexTarget : 0) +
+        (_showAdjustmentColumns ? _flexCorrection + _flexAdjustedRl : 0);
+    return _showDesignLevel && !_showAdjustmentColumns
+        ? _designTableMinWidth
+        : ((100 + extraFlex) * _minWidthPerFlex).ceilToDouble();
+  }
+
+  /// Header + rows. With the Design / Cut-Fill (or Correction / Adjusted
+  /// RL) columns the table keeps at least [_tableMinWidth] and scrolls
+  /// horizontally on narrow phones; without them it fills the width exactly
+  /// as before.
   Widget _buildTable() {
     Widget table() => Column(
       children: [
@@ -1314,15 +1419,18 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
         Expanded(child: _buildTableBody()),
       ],
     );
-    if (!_showDesignLevel) return table();
+    final minWidth = _tableMinWidth;
+    if (minWidth == null) return table();
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= _designTableMinWidth) return table();
+        if (constraints.maxWidth >= minWidth) return table();
         return SingleChildScrollView(
-          key: const ValueKey('design-table-scroll'),
+          key: ValueKey(
+            _showDesignLevel ? 'design-table-scroll' : 'adjusted-table-scroll',
+          ),
           scrollDirection: Axis.horizontal,
           child: SizedBox(
-            width: _designTableMinWidth,
+            width: minWidth,
             height: constraints.maxHeight,
             child: table(),
           ),
@@ -1349,6 +1457,10 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
             flex: _flexValue,
           ),
           _headerCell(l10n.fieldbookColumnRl, flex: _flexValue),
+          if (_showAdjustmentColumns) ...[
+            _headerCell(l10n.fieldbookColumnCorrection, flex: _flexCorrection),
+            _headerCell(l10n.fieldbookColumnAdjustedRl, flex: _flexAdjustedRl),
+          ],
           if (_showDesignLevel) ...[
             _headerCell(l10n.fieldbookColumnDesign, flex: _flexDesign),
             _headerCell(l10n.fieldbookColumnCutFill, flex: _flexCutFill),
@@ -1509,6 +1621,11 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
                 ),
               ),
             ),
+            if (_showAdjustmentColumns) ...[
+              // Correction and adjusted RL (read-only, derived)
+              Expanded(flex: _flexCorrection, child: _correctionCell(index)),
+              Expanded(flex: _flexAdjustedRl, child: _adjustedRlCell(index)),
+            ],
             if (_showDesignLevel) ...[
               // Design level (editable, same input as BS/FS)
               Expanded(
@@ -1643,6 +1760,62 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     );
   }
 
+  /// Distributed correction ('+0.002' / '−0.002'); blank without an RL or
+  /// while the closure cannot be distributed.
+  Widget _correctionCell(int index) {
+    final colors = context.appColors;
+    final adjustment = _adjustment;
+    final value = adjustment == null || index >= adjustment.corrections.length
+        ? null
+        : adjustment.corrections[index];
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 8),
+      color: colors.soft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          value == null ? '' : formatCorrection(value),
+          key: ValueKey('cell-$index-correction'),
+          style: TextStyle(
+            fontSize: 14,
+            color: colors.subtext,
+            fontFeatures: AppTypography.tabularFeatures,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// RL + correction; the closing point shows the known closing RL.
+  Widget _adjustedRlCell(int index) {
+    final colors = context.appColors;
+    final adjustment = _adjustment;
+    final value = adjustment == null || index >= adjustment.adjustedRls.length
+        ? null
+        : adjustment.adjustedRls[index];
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 8),
+      color: colors.greenSoft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          value?.toStringAsFixed(3) ?? '',
+          key: ValueKey('cell-$index-adjusted'),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: colors.green,
+            fontFeatures: AppTypography.tabularFeatures,
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Staff reading that puts the staff on design (HI in effect − design);
   /// blank before the first setup or without a design level.
   Widget _targetCell(int index, _RowData row) {
@@ -1669,15 +1842,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     );
   }
 
-  Widget _buildSummary(MisclosureTolerance tolerance) {
-    final closure = LevelClosureCheck.compute(
-      _toMeasurements(),
-      startElevation: _startElevation,
-      closingElevation: _closingRl,
-      tolerance: tolerance,
-      method: _reductionMethod,
-      routeLength: _routeLength,
-    );
+  Widget _buildSummary(LevelClosureCheck closure, LengthUnit unit) {
     final sums = closure.sums;
     final hasData = _rows.any((row) => row.gh != null);
     final colors = context.appColors;
@@ -1770,7 +1935,47 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
                 ),
             ],
           ),
+          if (_showAdjustmentColumns && hasData)
+            _buildAdjustmentNote(closure, unit),
         ],
+      ),
+    );
+  }
+
+  /// 'Misclosure +4 mm distributed over 6 setups', or why it is not
+  /// distributed (outside the tolerance: the existing "check required"
+  /// state stays as it is).
+  Widget _buildAdjustmentNote(LevelClosureCheck closure, LengthUnit unit) {
+    final l10n = context.l10n;
+    final colors = context.appColors;
+    final adjustment = _adjustment;
+    final text = adjustment != null
+        ? l10n.fieldbookAdjustmentNote(
+            formatAdjustmentMisclosure(adjustment.misclosure, unit),
+            adjustment.setups,
+          )
+        : closure.withinTolerance == false
+        ? l10n.fieldbookAdjustmentOutsideTolerance
+        : l10n.fieldbookAdjustmentNotApplied;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          key: const ValueKey('misclosure-adjustment-note'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: adjustment != null
+                ? Colors.white.withValues(alpha: 0.8)
+                : colors.err,
+            fontFeatures: AppTypography.tabularFeatures,
+          ),
+        ),
       ),
     );
   }
@@ -1952,8 +2157,9 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
   }
 
   /// `misclosure_checked` when the user exports (the explicit check point;
-  /// the live summary recomputes on every keystroke). Only the judgement is
-  /// sent, never the misclosure or any reading.
+  /// the live summary recomputes on every keystroke). Only the judgement and
+  /// whether it was distributed are sent, never the misclosure or any
+  /// reading.
   void _logClosureCheck(
     MeasurementValidationResult validation,
     MisclosureTolerance tolerance,
@@ -1970,6 +2176,10 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
         AnalyticsParams.reductionMethod: analyticsReductionMethod(
           _reductionMethod,
         ),
+        // The misclosure was distributed (book setting on and applicable).
+        AnalyticsParams.adjusted:
+            _distributeMisclosure &&
+            MisclosureAdjustment.canDistribute(closure),
       },
     );
   }

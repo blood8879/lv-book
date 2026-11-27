@@ -439,5 +439,13 @@
   "exportCheckAllowedUnavailable": "n/a (enter the route length)",
   "@exportCheckAllowedUnavailable": {"description": "Allowed misclosure value when the K·√L rule has no route length."},
   "exportJudgementToleranceUnavailable": "Tolerance unavailable — enter the route length",
-  "@exportJudgementToleranceUnavailable": {"description": "Result when the K·√L tolerance cannot be computed (no route length). Never a pass/fail word."}
+  "@exportJudgementToleranceUnavailable": {"description": "Result when the K·√L tolerance cannot be computed (no route length). Never a pass/fail word."},
+  "exportColumnCorrection": "Correction",
+  "@exportColumnCorrection": {"description": "Measurement table column: distributed misclosure correction (signed). Only for books distributing their misclosure. Derived: CsvImporter recognises and ignores it."},
+  "exportColumnAdjustedRl": "Adjusted RL",
+  "@exportColumnAdjustedRl": {"description": "Measurement table column: RL + correction. Derived: CsvImporter recognises and ignores it."},
+  "exportCheckAdjustment": "Misclosure distribution",
+  "@exportCheckAdjustment": {"description": "Check box / CSV / Excel label before the distribution note."},
+  "exportAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@exportAdjustmentNote": {"description": "Distribution note under the table. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.", "placeholders": {"misclosure": {"type": "String"}, "setups": {"type": "int"}}}
 }

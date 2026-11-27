@@ -12,8 +12,8 @@
 /// | `screen_view`             | `screen_name`, `screen_class` ([AnalyticsScreens])  | `AnalyticsRouteObserver` (named page routes) |
 /// | `fieldbook_created`       | `method` (blank/copy/import), `reduction_method`    | field book list: create sheet, duplicate, import |
 /// | `fieldbook_first_entry`   | `reduction_method`                                  | field book editor: first save with a BS/FS reading |
-/// | `misclosure_checked`      | `result` (pass/fail/no_reference), `arithmetic_ok`, `tolerance_mode`, `unit`, `reduction_method` | field book editor: export button |
-/// | `export_success`          | `format`, `bulk`, `share_status` (single) / `file_count` (bulk) | export screen, bulk export screen |
+/// | `misclosure_checked`      | `result` (pass/fail/no_reference), `arithmetic_ok`, `tolerance_mode`, `unit`, `reduction_method`, `adjusted` | field book editor: export button |
+/// | `export_success`          | `format`, `bulk`, `adjusted`, `share_status` (single) / `file_count` (bulk) | export screen, bulk export screen |
 /// | `export_failed`           | `format`, `bulk`                                    | export screen, bulk export screen |
 /// | `import_success`          | `format` (csv/xlsx), `row_count` (bucket), `has_warnings` | field book list: import dialog |
 /// | `import_failed`           | `format` (csv/xlsx), `stage` (parse/save)           | field book list: import dialog |
@@ -100,6 +100,10 @@ abstract final class AnalyticsParams {
   static const source = 'source';
   static const reason = 'reason';
   static const success = 'success';
+
+  /// misclosure_checked / export_success: the misclosure was distributed
+  /// (Correction / Adjusted RL); bulk: in at least one exported book.
+  static const adjusted = 'adjusted';
 }
 
 /// The only string values a parameter may carry.

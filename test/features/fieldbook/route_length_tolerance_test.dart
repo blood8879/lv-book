@@ -363,7 +363,7 @@ void main() {
     });
 
     test('v12 → v13 adds route_length, keeps data', () async {
-      expect(AppConstants.dbVersion, 13);
+      expect(AppConstants.dbVersion, greaterThanOrEqualTo(13));
       final dir = await Directory.systemTemp.createTemp('lvbook_v12');
       final path = '${dir.path}/v12.db';
       try {
@@ -392,7 +392,7 @@ void main() {
           options: helper.openDatabaseOptions(),
         );
         helper.setDatabaseForTesting(legacy);
-        expect(await legacy.getVersion(), 13);
+        expect(await legacy.getVersion(), AppConstants.dbVersion);
         final repo = FieldBookRepository();
         final old = (await repo.getById(bookId))!;
         expect(old.title, 'Old book');

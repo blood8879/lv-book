@@ -166,5 +166,12 @@
   "fieldbookRouteLengthHelper": "편도 노선 길이입니다. K·√L 허용오차에 사용합니다.",
   "fieldbookToleranceFormula": "허용오차 {formula}",
   "fieldbookIssueRouteLengthMissing": "폐합오차를 판정하려면 노선 연장을 입력하세요 (K·√L).",
-  "fieldbookSummaryAllowedUnavailable": "노선 연장 입력"
+  "fieldbookSummaryAllowedUnavailable": "노선 연장 입력",
+  "fieldbookAdjustmentToggleLabel": "폐합오차 배분",
+  "fieldbookAdjustmentToggleHelp": "폐합 기준이 있고 허용오차 이내일 때 폐합오차를 기계 설치 횟수에 비례해 배분하고 보정량·조정표고 열을 추가합니다.",
+  "fieldbookColumnCorrection": "보정량",
+  "fieldbookColumnAdjustedRl": "조정표고",
+  "fieldbookAdjustmentNote": "폐합오차 {misclosure}를 설치 횟수({setups}회)에 비례 배분",
+  "fieldbookAdjustmentOutsideTolerance": "허용오차 초과 — 배분하지 않음",
+  "fieldbookAdjustmentNotApplied": "검산 확인 필요 — 배분하지 않음"
 }

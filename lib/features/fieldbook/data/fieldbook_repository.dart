@@ -90,6 +90,17 @@ class FieldBookRepository {
     );
   }
 
+  /// Persists only the misclosure distribution flag.
+  Future<int> updateDistributeMisclosure(FieldBook fieldBook) async {
+    final db = await _dbHelper.database;
+    return await db.update(
+      'field_books',
+      {'distribute_misclosure': fieldBook.distributeMisclosure ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [fieldBook.id],
+    );
+  }
+
   Future<int> delete(int id) async {
     final db = await _dbHelper.database;
     return await db.transaction((txn) async {

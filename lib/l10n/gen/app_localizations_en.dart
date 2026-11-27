@@ -308,6 +308,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String exportAdjustmentNote(String misclosure, int setups) {
+    String _temp0 = intl.Intl.pluralLogic(
+      setups,
+      locale: localeName,
+      other: '$setups setups',
+      one: '1 setup',
+    );
+    return 'Misclosure $misclosure distributed equally over $_temp0';
+  }
+
+  @override
   String get exportBulkDeselectAll => 'Clear';
 
   @override
@@ -379,6 +390,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportBulkTitle => 'Bulk export';
 
   @override
+  String get exportCheckAdjustment => 'Misclosure distribution';
+
+  @override
   String get exportCheckAllowed => 'Allowed';
 
   @override
@@ -440,7 +454,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get exportColumnAdjustedRl => 'Adjusted RL';
+
+  @override
   String get exportColumnBs => 'BS';
+
+  @override
+  String get exportColumnCorrection => 'Correction';
 
   @override
   String get exportColumnCutFill => 'Cut(+)/Fill(−)';
@@ -714,6 +734,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldbookAddTenRowsTooltip => 'Add 10 rows';
 
   @override
+  String get fieldbookAdjustmentNotApplied =>
+      'Check required — not distributed';
+
+  @override
+  String fieldbookAdjustmentNote(String misclosure, int setups) {
+    String _temp0 = intl.Intl.pluralLogic(
+      setups,
+      locale: localeName,
+      other: '$setups setups',
+      one: '1 setup',
+    );
+    return 'Misclosure $misclosure distributed equally over $_temp0';
+  }
+
+  @override
+  String get fieldbookAdjustmentOutsideTolerance =>
+      'Outside tolerance — not distributed';
+
+  @override
+  String get fieldbookAdjustmentToggleHelp =>
+      'With a closing RL within tolerance, spreads the misclosure equally over the instrument setups and adds Correction and Adjusted RL columns.';
+
+  @override
+  String get fieldbookAdjustmentToggleLabel => 'Distribute misclosure';
+
+  @override
   String fieldbookArithmeticCheckResult(String result) {
     return 'Arithmetic check: $result';
   }
@@ -822,7 +868,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fieldbookColumnAdjustedRl => 'Adj. RL';
+
+  @override
   String get fieldbookColumnBs => 'BS';
+
+  @override
+  String get fieldbookColumnCorrection => 'Corr.';
 
   @override
   String get fieldbookColumnCutFill => 'Cut(+)/Fill(−)';

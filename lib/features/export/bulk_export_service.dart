@@ -11,6 +11,7 @@ import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/measurement_validation.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../pro/pro_settings_repository.dart';
 import 'csv_exporter.dart';
 import 'export_file_namer.dart';
@@ -51,6 +52,10 @@ class BulkExportService {
            temporaryDirectoryProvider ?? getTemporaryDirectory,
        shareFiles = shareFiles ?? Share.shareXFiles;
 
+  /// Whether the last [shareFieldBooks] exported at least one book with
+  /// the distributed misclosure (Correction / Adjusted RL); for analytics.
+  bool lastExportAdjusted = false;
+
   Future<bool> get isProEnabled => adSettingsRepository.areAdsRemoved();
 
   Future<int> shareFieldBooks({
@@ -65,6 +70,7 @@ class BulkExportService {
       throw StateError(l10n.exportBulkProRequired);
     }
 
+    lastExportAdjusted = false;
     final settings = await proSettingsRepository.getPdfSettings();
     final dir = await temporaryDirectoryProvider();
     final files = <XFile>[];
@@ -80,6 +86,14 @@ class BulkExportService {
       final closingBmName = await _resolveClosingBmName(fieldBook);
       final startElevation =
           fieldBook.startElevation ?? measurements.first.gh ?? 0;
+      if (exportsAdjustment(
+        fieldBook,
+        measurements,
+        startElevation: startElevation,
+        tolerance: tolerance,
+      )) {
+        lastExportAdjusted = true;
+      }
 
       if (format == BulkExportFormat.pdf || format == BulkExportFormat.both) {
         final fileName = namer.next(

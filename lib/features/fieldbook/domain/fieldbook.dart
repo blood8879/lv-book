@@ -59,6 +59,13 @@ class FieldBook {
   /// columns but keeps the stored design levels.
   final bool showDesignLevel;
 
+  /// Distributes the misclosure over the instrument setups and shows the
+  /// Correction / Adjusted RL columns (editor and exports) when the closure
+  /// allows it (see `misclosure_adjustment.dart`). Off for every book
+  /// created before the feature, so existing books and exports are
+  /// unchanged.
+  final bool distributeMisclosure;
+
   /// One-way route length L of the run for the K·√L tolerance, in km
   /// (metres) or mi (feet); null when not entered.
   final double? routeLength;
@@ -86,6 +93,7 @@ class FieldBook {
     this.closingElevation,
     this.reductionMethod = ReductionMethod.heightOfInstrument,
     this.showDesignLevel = false,
+    this.distributeMisclosure = false,
     this.routeLength,
     this.memo,
     this.surveyor,
@@ -113,6 +121,7 @@ class FieldBook {
       'closing_elevation': closingElevation,
       'reduction_method': reductionMethod.name,
       'show_design_level': showDesignLevel ? 1 : 0,
+      'distribute_misclosure': distributeMisclosure ? 1 : 0,
       'route_length': routeLength,
       'memo': memo,
       'surveyor': surveyor,
@@ -144,6 +153,8 @@ class FieldBook {
       reductionMethod: ReductionMethod.parse(map['reduction_method']),
       // Absent in rows/backups written before design levels existed: off.
       showDesignLevel: _parseFlag(map['show_design_level']),
+      // Absent in rows/backups written before misclosure distribution: off.
+      distributeMisclosure: _parseFlag(map['distribute_misclosure']),
       // Absent in rows/backups written before the K·√L tolerance: none.
       routeLength: (map['route_length'] as num?)?.toDouble(),
       memo: map['memo'] as String?,
@@ -189,6 +200,7 @@ class FieldBook {
     Object? closingElevation = _unset,
     ReductionMethod? reductionMethod,
     bool? showDesignLevel,
+    bool? distributeMisclosure,
     Object? routeLength = _unset,
     String? memo,
     String? surveyor,
@@ -218,6 +230,7 @@ class FieldBook {
           : closingElevation as double?,
       reductionMethod: reductionMethod ?? this.reductionMethod,
       showDesignLevel: showDesignLevel ?? this.showDesignLevel,
+      distributeMisclosure: distributeMisclosure ?? this.distributeMisclosure,
       routeLength: identical(routeLength, _unset)
           ? this.routeLength
           : routeLength as double?,

@@ -261,5 +261,19 @@
   "fieldbookIssueRouteLengthMissing": "Enter the route length to judge the misclosure (K·√L).",
   "@fieldbookIssueRouteLengthMissing": {"description": "Validation message when the K·√L tolerance has no route length."},
   "fieldbookSummaryAllowedUnavailable": "Enter route length",
-  "@fieldbookSummaryAllowedUnavailable": {"description": "Caption under the misclosure when the K·√L tolerance has no route length; keep short."}
+  "@fieldbookSummaryAllowedUnavailable": {"description": "Caption under the misclosure when the K·√L tolerance has no route length; keep short."},
+  "fieldbookAdjustmentToggleLabel": "Distribute misclosure",
+  "@fieldbookAdjustmentToggleLabel": {"description": "Switch in the editor's review panel (next to the tolerance) that distributes the misclosure over the instrument setups for this level book."},
+  "fieldbookAdjustmentToggleHelp": "With a closing RL within tolerance, spreads the misclosure equally over the instrument setups and adds Correction and Adjusted RL columns.",
+  "@fieldbookAdjustmentToggleHelp": {"description": "Helper under the misclosure distribution switch."},
+  "fieldbookColumnCorrection": "Corr.",
+  "@fieldbookColumnCorrection": {"description": "Editor table header of the read-only distributed correction column ('−0.002'); must fit ~58 px."},
+  "fieldbookColumnAdjustedRl": "Adj. RL",
+  "@fieldbookColumnAdjustedRl": {"description": "Editor table header of the read-only adjusted RL column (RL + correction); must fit ~68 px."},
+  "fieldbookAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@fieldbookAdjustmentNote": {"description": "Editor summary line when the misclosure is distributed. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.", "placeholders": {"misclosure": {"type": "String"}, "setups": {"type": "int"}}},
+  "fieldbookAdjustmentOutsideTolerance": "Outside tolerance — not distributed",
+  "@fieldbookAdjustmentOutsideTolerance": {"description": "Editor summary line when distribution is on but the misclosure exceeds the tolerance."},
+  "fieldbookAdjustmentNotApplied": "Check required — not distributed",
+  "@fieldbookAdjustmentNotApplied": {"description": "Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed."}
 }

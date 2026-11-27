@@ -3,6 +3,7 @@ import '../fieldbook/domain/design_level.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../fieldbook/domain/reduction.dart';
 
 /// Export-document labels for domain enums, in the export (app) language.
@@ -46,6 +47,13 @@ enum ExportColumn {
   /// Stakeout target staff reading = setup HI − design level
   /// ([stakeoutTargetsOf]).
   target,
+
+  /// Distributed misclosure correction ([MisclosureAdjustment]); only for
+  /// books distributing their misclosure. Derived: never read on import.
+  correction,
+
+  /// RL + correction.
+  adjustedRl,
 }
 
 /// English and Spanish exports use the standard level book layout
@@ -58,12 +66,15 @@ bool exportUsesIntermediateColumn(AppLocalizations l10n) =>
 /// No. / Station / BS / [IS] / FS / HI or Rise, Fall / RL / Remarks.
 /// With [design] (see `exportsDesignColumns`), Design / Cut-Fill / Target follow
 /// Remarks at the end (CSV, so older importers' column positions never
-/// shift) or, with [designBeforeRemarks], sit next to RL (PDF).
+/// shift) or, with [designBeforeRemarks], sit next to RL (PDF). With
+/// [adjusted] (see `fieldBookAdjustment`), Correction / Adjusted RL go
+/// right after RL in the PDF layout and last of all in the CSV layout.
 List<ExportColumn> exportTableColumns({
   ReductionMethod method = ReductionMethod.heightOfInstrument,
   bool intermediateSights = false,
   bool design = false,
   bool designBeforeRemarks = false,
+  bool adjusted = false,
 }) => [
   ExportColumn.no,
   ExportColumn.station,
@@ -76,6 +87,10 @@ List<ExportColumn> exportTableColumns({
   ] else
     ExportColumn.hi,
   ExportColumn.rl,
+  if (adjusted && designBeforeRemarks) ...[
+    ExportColumn.correction,
+    ExportColumn.adjustedRl,
+  ],
   if (design && designBeforeRemarks) ...[
     ExportColumn.design,
     ExportColumn.cutFill,
@@ -86,6 +101,10 @@ List<ExportColumn> exportTableColumns({
     ExportColumn.design,
     ExportColumn.cutFill,
     ExportColumn.target,
+  ],
+  if (adjusted && !designBeforeRemarks) ...[
+    ExportColumn.correction,
+    ExportColumn.adjustedRl,
   ],
 ];
 
@@ -104,6 +123,8 @@ String exportColumnHeader(AppLocalizations l10n, ExportColumn column) =>
       ExportColumn.design => l10n.exportColumnDesign,
       ExportColumn.cutFill => l10n.exportColumnCutFill,
       ExportColumn.target => l10n.exportColumnTarget,
+      ExportColumn.correction => l10n.exportColumnCorrection,
+      ExportColumn.adjustedRl => l10n.exportColumnAdjustedRl,
     };
 
 /// Measurement table headers (defaults: No. / Station / BS / FS / HI / RL /
@@ -126,9 +147,12 @@ List<String> exportTableHeaders(
 /// intermediate sights ([intermediateSightFlags]) move from FS to IS. Rise
 /// and fall are unsigned in their own column (0 counts as a rise); cut/fill
 /// is signed (cut +, fill −); the target reading is HI in effect − design.
+/// Correction / Adjusted RL come from [adjustment] (same rows), rounded to
+/// the printed 3 decimals so a spreadsheet holds the numbers it shows.
 List<List<Object?>> exportTableValues(
   List<Measurement> measurements, {
   required List<ExportColumn> columns,
+  MisclosureAdjustment? adjustment,
 }) {
   final riseFall = riseFallOf(measurements);
   final intermediate = columns.contains(ExportColumn.intermediate)
@@ -137,6 +161,9 @@ List<List<Object?>> exportTableValues(
   final targets = columns.contains(ExportColumn.target)
       ? stakeoutTargetsOf(measurements)
       : List<double?>.filled(measurements.length, null);
+  final none = List<double?>.filled(measurements.length, null);
+  final corrections = adjustment?.displayCorrections() ?? none;
+  final adjustedRls = adjustment?.displayAdjustedRls() ?? none;
   return [
     for (var i = 0; i < measurements.length; i++)
       [
@@ -159,6 +186,8 @@ List<List<Object?>> exportTableValues(
             ExportColumn.design => measurements[i].designLevel,
             ExportColumn.cutFill => measurementCutFill(measurements[i]),
             ExportColumn.target => targets[i],
+            ExportColumn.correction => corrections[i],
+            ExportColumn.adjustedRl => adjustedRls[i],
           },
       ],
   ];
@@ -168,14 +197,22 @@ List<List<Object?>> exportTableValues(
 /// [empty] fills a missing value ('-' in PDF, '' in CSV). Readings/RLs keep
 /// 3 decimals. Cut/fill is signed ('0.125' / '-0.040',
 /// [formatCutFillSigned]) unless [cutFillText] formats it (PDF: 'C 0.125' /
-/// 'F 0.040').
+/// 'F 0.040'). The correction is signed the same way ('-0.002',
+/// [formatCorrectionSigned]) unless [correctionText] formats it (PDF:
+/// '−0.002' / '+0.002').
 List<List<String>> exportTableRows(
   List<Measurement> measurements, {
   required List<ExportColumn> columns,
+  MisclosureAdjustment? adjustment,
   String empty = '',
   String Function(double cutFill) cutFillText = formatCutFillSigned,
+  String Function(double correction) correctionText = formatCorrectionSigned,
 }) => [
-  for (final row in exportTableValues(measurements, columns: columns))
+  for (final row in exportTableValues(
+    measurements,
+    columns: columns,
+    adjustment: adjustment,
+  ))
     [
       for (var c = 0; c < columns.length; c++)
         switch (row[c]) {
@@ -183,6 +220,8 @@ List<List<String>> exportTableRows(
           final int number => '$number',
           final double value when columns[c] == ExportColumn.cutFill =>
             cutFillText(value),
+          final double value when columns[c] == ExportColumn.correction =>
+            correctionText(value),
           final double value => value.toStringAsFixed(3),
           final value => '$value',
         },
@@ -192,3 +231,14 @@ List<List<String>> exportTableRows(
 /// '100.000 m' / '100.000 ft'.
 String exportLength(double value, LengthUnit unit) =>
     '${value.toStringAsFixed(3)} ${unit.symbol}';
+
+/// 'Misclosure +4 mm distributed equally over 6 setups' (the note under the
+/// table of a book distributing its misclosure).
+String exportAdjustmentNote(
+  AppLocalizations l10n,
+  MisclosureAdjustment adjustment,
+  LengthUnit unit,
+) => l10n.exportAdjustmentNote(
+  formatAdjustmentMisclosure(adjustment.misclosure, unit),
+  adjustment.setups,
+);

@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None selected} =1{1 selected} other{{count} selected}}'**
   String coreSelectedCount(int count);
 
+  /// Distribution note under the table. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.
+  ///
+  /// In en, this message translates to:
+  /// **'Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}'**
+  String exportAdjustmentNote(String misclosure, int setups);
+
   /// App bar action: deselect all.
   ///
   /// In en, this message translates to:
@@ -693,6 +699,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bulk export'**
   String get exportBulkTitle;
+
+  /// Check box / CSV / Excel label before the distribution note.
+  ///
+  /// In en, this message translates to:
+  /// **'Misclosure distribution'**
+  String get exportCheckAdjustment;
 
   /// Allowed misclosure label, value like '±0.0050'.
   ///
@@ -808,11 +820,23 @@ abstract class AppLocalizations {
   /// **'{name} (loop)'**
   String exportClosingLoopName(String name);
 
+  /// Measurement table column: RL + correction. Derived: CsvImporter recognises and ignores it.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted RL'**
+  String get exportColumnAdjustedRl;
+
   /// Measurement table column: backsight.
   ///
   /// In en, this message translates to:
   /// **'BS'**
   String get exportColumnBs;
+
+  /// Measurement table column: distributed misclosure correction (signed). Only for books distributing their misclosure. Derived: CsvImporter recognises and ignores it.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get exportColumnCorrection;
 
   /// Measurement table column: cut (+) / fill (−) = RL − design level.
   ///
@@ -1282,6 +1306,36 @@ abstract class AppLocalizations {
   /// **'Add 10 rows'**
   String get fieldbookAddTenRowsTooltip;
 
+  /// Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed.
+  ///
+  /// In en, this message translates to:
+  /// **'Check required — not distributed'**
+  String get fieldbookAdjustmentNotApplied;
+
+  /// Editor summary line when the misclosure is distributed. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.
+  ///
+  /// In en, this message translates to:
+  /// **'Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}'**
+  String fieldbookAdjustmentNote(String misclosure, int setups);
+
+  /// Editor summary line when distribution is on but the misclosure exceeds the tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside tolerance — not distributed'**
+  String get fieldbookAdjustmentOutsideTolerance;
+
+  /// Helper under the misclosure distribution switch.
+  ///
+  /// In en, this message translates to:
+  /// **'With a closing RL within tolerance, spreads the misclosure equally over the instrument setups and adds Correction and Adjusted RL columns.'**
+  String get fieldbookAdjustmentToggleHelp;
+
+  /// Switch in the editor's review panel (next to the tolerance) that distributes the misclosure over the instrument setups for this level book.
+  ///
+  /// In en, this message translates to:
+  /// **'Distribute misclosure'**
+  String get fieldbookAdjustmentToggleLabel;
+
   /// Validation bar headline; result is a judgement such as 'Within tolerance'.
   ///
   /// In en, this message translates to:
@@ -1480,11 +1534,23 @@ abstract class AppLocalizations {
   /// **'{name} · {rl}'**
   String fieldbookClosingSummary(String name, String rl);
 
+  /// Editor table header of the read-only adjusted RL column (RL + correction); must fit ~68 px.
+  ///
+  /// In en, this message translates to:
+  /// **'Adj. RL'**
+  String get fieldbookColumnAdjustedRl;
+
   /// Editor table header: backsight (Spanish VAt). Keep very short.
   ///
   /// In en, this message translates to:
   /// **'BS'**
   String get fieldbookColumnBs;
+
+  /// Editor table header of the read-only distributed correction column ('−0.002'); must fit ~58 px.
+  ///
+  /// In en, this message translates to:
+  /// **'Corr.'**
+  String get fieldbookColumnCorrection;
 
   /// Editor table header of the read-only cut/fill column (RL − design).
   ///

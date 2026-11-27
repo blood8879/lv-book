@@ -314,6 +314,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String exportAdjustmentNote(String misclosure, int setups) {
+    String _temp0 = intl.Intl.pluralLogic(
+      setups,
+      locale: localeName,
+      other: '$setups estaciones',
+      one: '1 estación',
+    );
+    return 'Error de cierre $misclosure repartido por igual entre $_temp0';
+  }
+
+  @override
   String get exportBulkDeselectAll => 'Ninguna';
 
   @override
@@ -387,6 +398,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportBulkTitle => 'Exportación múltiple';
 
   @override
+  String get exportCheckAdjustment => 'Compensación del error de cierre';
+
+  @override
   String get exportCheckAllowed => 'Tolerancia';
 
   @override
@@ -450,7 +464,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get exportColumnAdjustedRl => 'Cota compensada';
+
+  @override
   String get exportColumnBs => 'VAt';
+
+  @override
+  String get exportColumnCorrection => 'Corrección';
 
   @override
   String get exportColumnCutFill => 'Corte(+)/Relleno(−)';
@@ -724,6 +744,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fieldbookAddTenRowsTooltip => 'Agregar 10 filas';
 
   @override
+  String get fieldbookAdjustmentNotApplied =>
+      'Revisión necesaria: no se compensa';
+
+  @override
+  String fieldbookAdjustmentNote(String misclosure, int setups) {
+    String _temp0 = intl.Intl.pluralLogic(
+      setups,
+      locale: localeName,
+      other: '$setups estaciones',
+      one: '1 estación',
+    );
+    return 'Error de cierre $misclosure repartido por igual entre $_temp0';
+  }
+
+  @override
+  String get fieldbookAdjustmentOutsideTolerance =>
+      'Fuera de tolerancia: no se compensa';
+
+  @override
+  String get fieldbookAdjustmentToggleHelp =>
+      'Con una cota de cierre dentro de la tolerancia, reparte el error de cierre por igual entre las estaciones del instrumento y agrega las columnas Corrección y Cota compensada.';
+
+  @override
+  String get fieldbookAdjustmentToggleLabel => 'Compensar error de cierre';
+
+  @override
   String fieldbookArithmeticCheckResult(String result) {
     return 'Comprobación aritmética: $result';
   }
@@ -832,7 +878,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get fieldbookColumnAdjustedRl => 'Cota comp.';
+
+  @override
   String get fieldbookColumnBs => 'VAt';
+
+  @override
+  String get fieldbookColumnCorrection => 'Corr.';
 
   @override
   String get fieldbookColumnCutFill => 'Corte(+)/Rell.(−)';

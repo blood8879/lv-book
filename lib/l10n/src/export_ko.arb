@@ -112,5 +112,9 @@
   "exportFieldRouteLength": "노선 연장",
   "exportCheckToleranceRule": "허용오차 식",
   "exportCheckAllowedUnavailable": "없음 (노선 연장 입력 필요)",
-  "exportJudgementToleranceUnavailable": "허용오차 계산 불가 — 노선 연장을 입력하세요"
+  "exportJudgementToleranceUnavailable": "허용오차 계산 불가 — 노선 연장을 입력하세요",
+  "exportColumnCorrection": "보정량",
+  "exportColumnAdjustedRl": "조정표고",
+  "exportCheckAdjustment": "폐합오차 배분",
+  "exportAdjustmentNote": "폐합오차 {misclosure}를 설치 횟수({setups}회)에 비례 배분"
 }

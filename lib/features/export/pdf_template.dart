@@ -9,6 +9,7 @@ import '../fieldbook/domain/design_level.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../fieldbook/domain/reduction.dart';
 import '../pro/pro_pdf_settings.dart';
 import 'export_judgement.dart';
@@ -37,6 +38,7 @@ class PdfExporter {
       routeLength: fieldBook.routeLength,
     );
     final unit = tolerance.unit;
+    final adjustment = fieldBookAdjustment(fieldBook, measurements, closure);
 
     final pdf = pw.Document();
 
@@ -82,9 +84,18 @@ class PdfExporter {
             ttf,
             l10n,
             design: exportsDesignColumns(fieldBook, measurements),
+            adjustment: adjustment,
           ),
           pw.SizedBox(height: 16),
-          _buildSummary(closure, ttf, proSettings, l10n),
+          _buildSummary(
+            closure,
+            ttf,
+            proSettings,
+            l10n,
+            adjustmentNote: adjustment == null
+                ? null
+                : exportAdjustmentNote(l10n, adjustment, unit),
+          ),
           if (proSettings?.includeSignatureLines == true) ...[
             pw.SizedBox(height: 20),
             buildSignatureLines(ttf, proSettings, l10n),
@@ -318,30 +329,35 @@ class PdfExporter {
 
   /// Measurement table headers and cells; also used by tests. With
   /// [design], Design / Cut-Fill sit between RL and Remarks and cut/fill is
-  /// lettered ('C 0.125' / 'F 0.040').
+  /// lettered ('C 0.125' / 'F 0.040'). With [adjustment], Correction
+  /// ('−0.002') / Adjusted RL follow RL.
   static (List<String>, List<List<String>>) tableForTest(
     List<Measurement> measurements,
     ReductionMethod method,
     AppLocalizations l10n, {
     bool design = false,
+    MisclosureAdjustment? adjustment,
   }) {
     final columns = exportTableColumns(
       method: method,
       intermediateSights: exportUsesIntermediateColumn(l10n),
       design: design,
       designBeforeRemarks: true,
+      adjusted: adjustment != null,
     );
     return (
       [for (final c in columns) exportColumnHeader(l10n, c)],
       exportTableRows(
         measurements,
         columns: columns,
+        adjustment: adjustment,
         empty: '-',
         cutFillText: (value) => formatCutFill(
           value,
           cutLetter: l10n.exportCutLetter,
           fillLetter: l10n.exportFillLetter,
         ),
+        correctionText: formatCorrection,
       ),
     );
   }
@@ -352,12 +368,14 @@ class PdfExporter {
     pw.Font ttf,
     AppLocalizations l10n, {
     bool design = false,
+    MisclosureAdjustment? adjustment,
   }) {
     final (headers, data) = tableForTest(
       measurements,
       method,
       l10n,
       design: design,
+      adjustment: adjustment,
     );
     final style = pw.TextStyle(font: ttf, fontSize: 10);
     final headerStyle = pw.TextStyle(
@@ -442,12 +460,15 @@ class PdfExporter {
     ];
   }
 
+  /// [adjustmentNote]: the distribution note of a book distributing its
+  /// misclosure ([exportAdjustmentNote]), printed under the check rows.
   static pw.Widget _buildSummary(
     LevelClosureCheck closure,
     pw.Font ttf,
     ProPdfSettings? proSettings,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    String? adjustmentNote,
+  }) {
     final isOk = closure.isSuitable;
     final rows = checkRowsForTest(closure, l10n: l10n);
     final style = pw.TextStyle(font: ttf, fontSize: 10);
@@ -510,6 +531,13 @@ class PdfExporter {
                         )
                       : item(r, c),
               ],
+            ),
+          ],
+          if (adjustmentNote != null) ...[
+            pw.SizedBox(height: 4),
+            pw.Text(
+              l10n.exportLabelValue(l10n.exportCheckAdjustment, adjustmentNote),
+              style: style.copyWith(fontWeight: pw.FontWeight.bold),
             ),
           ],
           if (proSettings?.includeCheckJudgement == true) ...[

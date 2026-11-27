@@ -68,8 +68,8 @@ All calculations, checks, the two-peg test, single PDF/Excel/CSV export, CSV/Exc
 Your data stays on your device. Back it up any time as a JSON file.
 ```
 
-## Release notes (en-US) — 2.4.0 (31)
+## Release notes (en-US) — 2.5.0 (32)
 
 ```
-• New in Settings: "Share usage statistics" (anonymous, can be turned off). Your survey data is never sent.
+• Misclosure adjustment: distribute the closing error over the setups and get Correction and Adjusted RL columns (editor, PDF, Excel, CSV). Turn it on per level book in the review panel.
 ```

@@ -8,6 +8,7 @@ import '../fieldbook/domain/design_level.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../fieldbook/domain/reduction.dart';
 import '../pro/pro_pdf_settings.dart';
 import 'export_judgement.dart';
@@ -29,6 +30,11 @@ class XlsxExporter {
   /// Misclosure: signed, 4 decimals ('+0.0012', see [formatMisclosure]).
   static final _misclosure = xl.CustomNumericNumFormat(
     formatCode: '+0.0000;-0.0000;0.0000',
+  );
+
+  /// Distributed correction: signed, 3 decimals ('+0.002', '-0.002').
+  static final _correction = xl.CustomNumericNumFormat(
+    formatCode: '+0.000;-0.000;0.000',
   );
 
   /// Allowed misclosure: '±0.0050' ([formatAllowedMisclosure]).
@@ -111,26 +117,6 @@ class XlsxExporter {
     }
     writer.blank();
 
-    // Measurement table: the PDF layout (design columns next to RL).
-    final columns = exportTableColumns(
-      method: method,
-      intermediateSights: exportUsesIntermediateColumn(l10n),
-      design: exportsDesignColumns(fieldBook, measurements),
-      designBeforeRemarks: true,
-    );
-    writer.row([
-      for (final c in columns) exportColumnHeader(l10n, c),
-    ], style: _tableHeaderStyle);
-    for (final values in exportTableValues(measurements, columns: columns)) {
-      writer.row(
-        values,
-        formatFor: (c) =>
-            columns[c] == ExportColumn.cutFill ? cutFillFormat : _reading,
-      );
-    }
-    writer.blank();
-
-    // Check footer: the PDF check box items, one per row.
     final closure = LevelClosureCheck.compute(
       measurements,
       startElevation: startElevation,
@@ -139,12 +125,49 @@ class XlsxExporter {
       method: method,
       routeLength: fieldBook.routeLength,
     );
+    final adjustment = fieldBookAdjustment(fieldBook, measurements, closure);
+
+    // Measurement table: the PDF layout (design and adjusted columns next
+    // to RL).
+    final columns = exportTableColumns(
+      method: method,
+      intermediateSights: exportUsesIntermediateColumn(l10n),
+      design: exportsDesignColumns(fieldBook, measurements),
+      designBeforeRemarks: true,
+      adjusted: adjustment != null,
+    );
+    writer.row([
+      for (final c in columns) exportColumnHeader(l10n, c),
+    ], style: _tableHeaderStyle);
+    for (final values in exportTableValues(
+      measurements,
+      columns: columns,
+      adjustment: adjustment,
+    )) {
+      writer.row(
+        values,
+        formatFor: (c) => switch (columns[c]) {
+          ExportColumn.cutFill => cutFillFormat,
+          ExportColumn.correction => _correction,
+          _ => _reading,
+        },
+      );
+    }
+    writer.blank();
+
+    // Check footer: the PDF check box items, one per row.
     for (final (label, value, format) in checkItems(closure, l10n: l10n)) {
       if (value == null) {
         writer.row([label], style: _boldStyle);
       } else {
         writer.row([label, value], formatFor: (_) => format ?? _reading);
       }
+    }
+    if (adjustment != null) {
+      writer.row([
+        l10n.exportCheckAdjustment,
+        exportAdjustmentNote(l10n, adjustment, tolerance.unit),
+      ]);
     }
     // Shown by default; follows the PDF's "include judgement" setting.
     if (proSettings?.includeCheckJudgement ?? true) {

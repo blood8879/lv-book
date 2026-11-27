@@ -4,6 +4,7 @@ import '../fieldbook/domain/design_level.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
 import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../fieldbook/domain/reduction.dart';
 import '../pro/pro_pdf_settings.dart';
 import 'export_judgement.dart';
@@ -100,17 +101,6 @@ class CsvExporter {
     }
     rows.add([]);
 
-    // Table: English adds the IS column; rise and fall replaces HI with
-    // Rise / Fall. Design / Cut-Fill are appended at the end only for books
-    // showing design levels, so other files are unchanged.
-    final columns = exportTableColumns(
-      method: method,
-      intermediateSights: exportUsesIntermediateColumn(l10n),
-      design: exportsDesignColumns(fieldBook, measurements),
-    );
-    rows.add([for (final c in columns) exportColumnHeader(l10n, c)]);
-    rows.addAll(exportTableRows(measurements, columns: columns));
-
     // Summary (검산): ΣFS counts only turning points and the final point so
     // that ΣBS − ΣFS equals 최종 GH − 시작 GH, consistent with LevelClosure.
     final closure = LevelClosureCheck.compute(
@@ -121,6 +111,23 @@ class CsvExporter {
       method: method,
       routeLength: fieldBook.routeLength,
     );
+    final adjustment = fieldBookAdjustment(fieldBook, measurements, closure);
+
+    // Table: English adds the IS column; rise and fall replaces HI with
+    // Rise / Fall. Design / Cut-Fill are appended at the end only for books
+    // showing design levels, and Correction / Adjusted RL only for books
+    // distributing their misclosure, so other files are unchanged.
+    final columns = exportTableColumns(
+      method: method,
+      intermediateSights: exportUsesIntermediateColumn(l10n),
+      design: exportsDesignColumns(fieldBook, measurements),
+      adjusted: adjustment != null,
+    );
+    rows.add([for (final c in columns) exportColumnHeader(l10n, c)]);
+    rows.addAll(
+      exportTableRows(measurements, columns: columns, adjustment: adjustment),
+    );
+
     final sums = closure.sums;
     rows.add([]);
     rows.add([
@@ -146,6 +153,12 @@ class CsvExporter {
       l10n.exportCheckRlDifference,
       (sums.lastGh - sums.firstGh).toStringAsFixed(3),
     ]);
+    if (adjustment != null) {
+      rows.add([
+        l10n.exportCheckAdjustment,
+        exportAdjustmentNote(l10n, adjustment, tolerance.unit),
+      ]);
+    }
     if (proSettings?.includeCheckJudgement == true) {
       final misclosure = closure.misclosure;
       if (misclosure == null) {

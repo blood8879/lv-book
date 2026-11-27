@@ -166,5 +166,12 @@
   "fieldbookRouteLengthHelper": "Longitud de ida del itinerario, para la tolerancia K·√L.",
   "fieldbookToleranceFormula": "Tolerancia {formula}",
   "fieldbookIssueRouteLengthMissing": "Ingrese la longitud del itinerario para evaluar el error de cierre (K·√L).",
-  "fieldbookSummaryAllowedUnavailable": "Ingrese la longitud"
+  "fieldbookSummaryAllowedUnavailable": "Ingrese la longitud",
+  "fieldbookAdjustmentToggleLabel": "Compensar error de cierre",
+  "fieldbookAdjustmentToggleHelp": "Con una cota de cierre dentro de la tolerancia, reparte el error de cierre por igual entre las estaciones del instrumento y agrega las columnas Corrección y Cota compensada.",
+  "fieldbookColumnCorrection": "Corr.",
+  "fieldbookColumnAdjustedRl": "Cota comp.",
+  "fieldbookAdjustmentNote": "Error de cierre {misclosure} repartido por igual entre {setups, plural, =1{1 estación} other{{setups} estaciones}}",
+  "fieldbookAdjustmentOutsideTolerance": "Fuera de tolerancia: no se compensa",
+  "fieldbookAdjustmentNotApplied": "Revisión necesaria: no se compensa"
 }

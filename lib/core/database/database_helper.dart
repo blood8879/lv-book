@@ -93,6 +93,7 @@ class DatabaseHelper {
         closing_elevation REAL,
         reduction_method TEXT NOT NULL DEFAULT 'heightOfInstrument',
         show_design_level INTEGER NOT NULL DEFAULT 0,
+        distribute_misclosure INTEGER NOT NULL DEFAULT 0,
         route_length REAL,
         memo TEXT,
         surveyor TEXT,
@@ -204,6 +205,26 @@ class DatabaseHelper {
     }
     if (oldVersion < 13) {
       await _addRouteLength(db);
+    }
+    if (oldVersion < 14) {
+      await _addDistributeMisclosure(db);
+    }
+  }
+
+  /// v14: per book flag that distributes the misclosure over the setups
+  /// (Correction / Adjusted RL columns). Existing books get it off, so they
+  /// and their exports look exactly as before. Idempotent like
+  /// [_addRouteLength].
+  Future<void> _addDistributeMisclosure(Database db) async {
+    final columns = {
+      for (final row in await db.rawQuery('PRAGMA table_info(field_books)'))
+        row['name'] as String,
+    };
+    if (!columns.contains('distribute_misclosure')) {
+      await db.execute(
+        'ALTER TABLE field_books ADD COLUMN distribute_misclosure INTEGER '
+        'NOT NULL DEFAULT 0',
+      );
     }
   }
 
