@@ -1585,6 +1585,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proFeatureNoAds => 'No ads';
 
   @override
+  String get proFeatureProfilePdf => 'Profile PDF';
+
+  @override
   String get proFeatureSummaryReport => 'Summary report';
 
   @override
@@ -1858,7 +1861,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectProActiveMessage =>
-      'TBM/BM photos & coordinates, bulk export and ad removal are available.';
+      'Profile PDF, TBM/BM photos & coordinates, bulk export and ad removal are available.';
 
   @override
   String get projectProActiveTitle => 'Pro active';
@@ -1868,7 +1871,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectProPromoMessage =>
-      'Unlock TBM/BM photos & coordinates, bulk export and ad removal.';
+      'Unlock profile PDF, TBM/BM photos & coordinates, bulk export, no ads.';
 
   @override
   String projectRecentWorkSubtitle(String project, String date) {

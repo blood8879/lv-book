@@ -31,6 +31,7 @@ BUILT-IN CHECKS
 • Arithmetic check: ΣBS − ΣFS = (ΣRise − ΣFall) = Final RL − Start RL
 • Real misclosure against your closing BM (loop, another BM or a known RL)
 • Tolerance you choose: fixed, c·√n (setups) or K·√L (route length, K presets 2.5–20 mm·√km), with a clear "Within tolerance" / "Check required" result
+• Misclosure adjustment: distribute the closing error over the setups and get Correction and Adjusted RL columns
 • Validation before export: first BS, last FS, TP complete, empty rows, arithmetic check, tolerance
 
 TWO-PEG TEST (COLLIMATION CHECK)
@@ -58,8 +59,13 @@ BUILT FOR THE FIELD
 TRY IT IN SECONDS
 Open the sample project from the first screen to see HI/RL reduction and the arithmetic check on a real leveling run.
 
+LONGITUDINAL PROFILE PDF
+• Draw the ground profile of a run (with design level and adjusted RL when used) as a print-ready PDF
+• Included in Pro, or watch a short ad to export one profile for free
+
 LV BOOK PRO — ONE-TIME PURCHASE (NOT A SUBSCRIPTION)
 • Remove all ads
+• Longitudinal profile PDF
 • Benchmark photos and coordinates
 • Bulk export of many level books at once (PDF, CSV or Excel), with a submission package and summary CSV
 
@@ -68,8 +74,9 @@ All calculations, checks, the two-peg test, single PDF/Excel/CSV export, CSV/Exc
 Your data stays on your device. Back it up any time as a JSON file.
 ```
 
-## Release notes (en-US) — 2.5.0 (32)
+## Release notes (en-US) — 2.6.0 (33)
 
 ```
-• Misclosure adjustment: distribute the closing error over the setups and get Correction and Adjusted RL columns (editor, PDF, Excel, CSV). Turn it on per level book in the review panel.
+• Longitudinal profile PDF: draw the ground profile of a level book (with design level and adjusted RL) from the Export screen. Included in Pro, or watch a short ad to export one for free.
+• Faster start: a new site opens its first level book right away, and the sample opens straight in the editor.
 ```

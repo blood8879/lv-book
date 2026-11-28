@@ -38,6 +38,7 @@ CONTROLES INCLUIDOS
 • Comprobación aritmética: ΣVAt − ΣVAd = (ΣAsc − ΣDesc) = cota final − cota inicial
 • Error de cierre real contra su BM de cierre (circuito cerrado, otro BM o una cota conocida)
 • Tolerancia a su elección: fija, c·√n (estaciones) o K·√L (longitud del itinerario, K de 2.5 a 20 mm·√km), con un resultado claro "Dentro de tolerancia" / "Requiere revisión"
+• Compensación del error de cierre: reparte el error entre las estaciones y muestra Corrección y Cota compensada
 • Validación antes de exportar: primera VAt, última VAd, TP completos, filas vacías, comprobación aritmética y tolerancia
 
 PRUEBA DE DOS ESTACAS (COLIMACIÓN)
@@ -66,8 +67,13 @@ HECHA PARA EL CAMPO
 PRUÉBELA EN SEGUNDOS
 Abra el proyecto de ejemplo desde la primera pantalla para ver el cálculo de AI y cotas y la comprobación aritmética en una nivelación real.
 
+PERFIL LONGITUDINAL EN PDF
+• Dibuje el perfil del terreno de un itinerario (con cota de proyecto y cota compensada si las usa) en un PDF listo para imprimir
+• Incluido en Pro, o vea un anuncio breve para exportar un perfil gratis
+
 LV BOOK PRO: PAGO ÚNICO (SIN SUSCRIPCIÓN)
 • Sin anuncios
+• Perfil longitudinal en PDF
 • Fotos y coordenadas de los bancos de nivel
 • Exportación de muchas libretas a la vez (PDF, CSV o Excel), con paquete de entrega y CSV resumen
 
@@ -76,8 +82,9 @@ Todos los cálculos, controles, la prueba de dos estacas, la exportación indivi
 Sus datos se quedan en su dispositivo. Haga una copia de seguridad en cualquier momento como archivo JSON.
 ```
 
-## Release notes (es-419) — 2.5.0 (32)
+## Release notes (es-419) — 2.6.0 (33)
 
 ```
-• Compensación del error de cierre: reparte el error entre las estaciones y muestra Corrección y Cota compensada (editor, PDF, Excel, CSV). Actívala en cada libreta desde el panel de revisión.
+• Perfil longitudinal en PDF: dibuje el perfil del terreno de una libreta (con cota de proyecto y cota compensada) desde Exportar. Incluido en Pro, o vea un anuncio breve para exportar uno gratis.
+• Inicio más rápido: un proyecto nuevo abre de inmediato su primera libreta y el ejemplo se abre directamente en el editor.
 ```

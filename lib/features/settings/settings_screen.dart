@@ -298,6 +298,10 @@ class _ProPurchasePanel extends StatelessWidget {
                 background: colors.darkSurface2,
               ),
               _FeaturePill(
+                label: l10n.proFeatureProfilePdf,
+                background: colors.darkSurface2,
+              ),
+              _FeaturePill(
                 label: l10n.proFeatureSummaryReport,
                 background: colors.darkSurface2,
               ),

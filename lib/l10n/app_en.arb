@@ -1592,6 +1592,10 @@
   "@proFeatureNoAds": {
     "description": "Short feature pill."
   },
+  "proFeatureProfilePdf": "Profile PDF",
+  "@proFeatureProfilePdf": {
+    "description": "Short feature pill: longitudinal profile PDF export."
+  },
   "proFeatureSummaryReport": "Summary report",
   "@proFeatureSummaryReport": {
     "description": "Short feature pill."
@@ -1774,13 +1778,13 @@
   "projectListQuickMemoTooltip": "Quick memo",
   "projectListSettingsTooltip": "Settings",
   "projectNewDialogTitle": "New project",
-  "projectProActiveMessage": "TBM/BM photos & coordinates, bulk export and ad removal are available.",
+  "projectProActiveMessage": "Profile PDF, TBM/BM photos & coordinates, bulk export and ad removal are available.",
   "projectProActiveTitle": "Pro active",
   "projectProGetButton": "Get Pro",
   "@projectProGetButton": {
     "description": "Home Pro panel button that opens settings (one-time purchase)."
   },
-  "projectProPromoMessage": "Unlock TBM/BM photos & coordinates, bulk export and ad removal.",
+  "projectProPromoMessage": "Unlock profile PDF, TBM/BM photos & coordinates, bulk export, no ads.",
   "projectRecentWorkSubtitle": "Recent · {project} · {date}",
   "@projectRecentWorkSubtitle": {
     "description": "date is yyyy-MM-dd.",

@@ -2764,6 +2764,12 @@ abstract class AppLocalizations {
   /// **'No ads'**
   String get proFeatureNoAds;
 
+  /// Short feature pill: longitudinal profile PDF export.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile PDF'**
+  String get proFeatureProfilePdf;
+
   /// Short feature pill.
   ///
   /// In en, this message translates to:
@@ -3211,7 +3217,7 @@ abstract class AppLocalizations {
   /// No description provided for @projectProActiveMessage.
   ///
   /// In en, this message translates to:
-  /// **'TBM/BM photos & coordinates, bulk export and ad removal are available.'**
+  /// **'Profile PDF, TBM/BM photos & coordinates, bulk export and ad removal are available.'**
   String get projectProActiveMessage;
 
   /// No description provided for @projectProActiveTitle.
@@ -3229,7 +3235,7 @@ abstract class AppLocalizations {
   /// No description provided for @projectProPromoMessage.
   ///
   /// In en, this message translates to:
-  /// **'Unlock TBM/BM photos & coordinates, bulk export and ad removal.'**
+  /// **'Unlock profile PDF, TBM/BM photos & coordinates, bulk export, no ads.'**
   String get projectProPromoMessage;
 
   /// date is yyyy-MM-dd.

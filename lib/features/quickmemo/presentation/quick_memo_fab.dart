@@ -30,12 +30,15 @@ Future<void> showQuickMemoComposer(BuildContext context) {
 /// Screens whose bottom edge carries dense, always-visible content (e.g. the
 /// field book editor's validation chips and closure summary) opt out with
 /// [HideQuickMemoFab]; the FAB is hidden while such a page is the topmost
-/// page route. Popup routes (dialogs, menus, sheets) do not change the result.
+/// page route. A modal bottom sheet on top also hides it, because the FAB
+/// sits in the bottom-right corner over the sheet's buttons. Other popup
+/// routes (dialogs, menus) do not change the result.
 class QuickMemoFabController extends NavigatorObserver with ChangeNotifier {
   final List<Route<dynamic>> _stack = [];
   final Set<Route<dynamic>> _suppressed = {};
 
   bool get visible {
+    if (_stack.isNotEmpty && _stack.last is ModalBottomSheetRoute) return false;
     for (final route in _stack.reversed) {
       if (route is PageRoute) return !_suppressed.contains(route);
     }

@@ -177,8 +177,11 @@ ProfileData buildProfileData(
     for (final i in rows)
       if (chainages[i] != null || !_isAuxiliary(measurements[i])) i,
   ];
+  // Real chainage needs at least 3 stations on the line; with only two (e.g.
+  // a short loop between BMs) a 2-point line says less than plotting every
+  // RL at equal spacing.
   var useChainage =
-      onLine.length >= 2 && onLine.every((i) => chainages[i] != null);
+      onLine.length >= 3 && onLine.every((i) => chainages[i] != null);
   if (useChainage) {
     for (var k = 1; k < onLine.length; k++) {
       if (chainages[onLine[k]]! < chainages[onLine[k - 1]]!) {

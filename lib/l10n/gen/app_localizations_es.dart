@@ -1597,6 +1597,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get proFeatureNoAds => 'Sin anuncios';
 
   @override
+  String get proFeatureProfilePdf => 'Perfil longitudinal PDF';
+
+  @override
   String get proFeatureSummaryReport => 'Informe resumen';
 
   @override
@@ -1872,7 +1875,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get projectProActiveMessage =>
-      'Fotos y coordenadas de TBM/BM, exportación múltiple y sin anuncios.';
+      'Perfil en PDF, fotos y coordenadas de TBM/BM, exportación múltiple y sin anuncios.';
 
   @override
   String get projectProActiveTitle => 'Pro activo';
@@ -1882,7 +1885,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get projectProPromoMessage =>
-      'Desbloquee fotos y coordenadas de TBM/BM, exportación múltiple y elimine los anuncios.';
+      'Perfil en PDF, fotos y coordenadas de TBM/BM, exportación múltiple y sin anuncios.';
 
   @override
   String projectRecentWorkSubtitle(String project, String date) {

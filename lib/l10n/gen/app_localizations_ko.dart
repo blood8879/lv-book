@@ -1507,6 +1507,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get proFeatureNoAds => '광고 제거';
 
   @override
+  String get proFeatureProfilePdf => '종단면도 PDF';
+
+  @override
   String get proFeatureSummaryReport => '요약 보고서';
 
   @override
@@ -1750,7 +1753,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get projectProActiveMessage =>
-      'TBM/BM 사진 좌표, 일괄 내보내기, 광고 제거를 사용할 수 있습니다.';
+      '종단면도 PDF, TBM/BM 사진 좌표, 일괄 내보내기, 광고 제거를 사용할 수 있습니다.';
 
   @override
   String get projectProActiveTitle => 'Pro 활성화됨';
@@ -1760,7 +1763,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get projectProPromoMessage =>
-      'TBM/BM 사진 좌표, 일괄 내보내기, 광고 제거를 잠금 해제하세요.';
+      '종단면도 PDF, TBM/BM 사진 좌표, 일괄 내보내기, 광고 제거를 잠금 해제하세요.';
 
   @override
   String projectRecentWorkSubtitle(String project, String date) {

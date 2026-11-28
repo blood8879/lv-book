@@ -59,6 +59,10 @@
   "@proFeatureBulkExport": {
     "description": "Short feature pill."
   },
+  "proFeatureProfilePdf": "Profile PDF",
+  "@proFeatureProfilePdf": {
+    "description": "Short feature pill: longitudinal profile PDF export."
+  },
   "proFeatureSummaryReport": "Summary report",
   "@proFeatureSummaryReport": {
     "description": "Short feature pill."

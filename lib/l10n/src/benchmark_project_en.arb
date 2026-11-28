@@ -28,8 +28,8 @@
     }
   },
   "projectProActiveTitle": "Pro active",
-  "projectProActiveMessage": "TBM/BM photos & coordinates, bulk export and ad removal are available.",
-  "projectProPromoMessage": "Unlock TBM/BM photos & coordinates, bulk export and ad removal.",
+  "projectProActiveMessage": "Profile PDF, TBM/BM photos & coordinates, bulk export and ad removal are available.",
+  "projectProPromoMessage": "Unlock profile PDF, TBM/BM photos & coordinates, bulk export, no ads.",
   "projectProGetButton": "Get Pro",
   "@projectProGetButton": {
     "description": "Home Pro panel button that opens settings (one-time purchase)."

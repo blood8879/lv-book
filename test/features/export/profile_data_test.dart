@@ -224,11 +224,12 @@ void main() {
       for (final p in adjusted.points) {
         expect(p.adjustedRl, expected.adjustedRls[p.rowIndex]);
       }
-      // The sample names its middle stations No.1 / No.2 and the rest
-      // BM / TP, so it is drawn at real chainage.
-      expect(adjusted.spacing, ProfileSpacing.chainage);
-      expect(adjusted.points.map((p) => p.station), ['No.1', 'No.2']);
-      expect(adjusted.omittedCount, 4);
+      // Only No.1 / No.2 carry a chainage (the rest are BM / TP): two
+      // stations are too few for real chainage, so every RL is plotted at
+      // equal spacing.
+      expect(adjusted.spacing, ProfileSpacing.equal);
+      expect(adjusted.points.length, 6);
+      expect(adjusted.omittedCount, 0);
 
       // Out of tolerance: never adjusted, even with the switch on.
       final strict = profileDataForFieldBook(
