@@ -22,12 +22,18 @@
 /// | `benchmark_created`       | `kind` (bm/tbm)                                     | benchmark list notifier |
 /// | `quick_memo_used`         | `has_text`, `has_audio`                             | quick memo list notifier (saved memo) |
 /// | `peg_test_used`           | `action` (save/copy), `result` (pass/fail), `unit`  | peg test screen |
-/// | `pro_paywall_view`        | `source` (settings/project_banner/bulk_export/benchmark_location) | settings Pro panel, bulk export lock, BM location panel |
+/// | `pro_paywall_view`        | `source` (settings/project_banner/bulk_export/benchmark_location/profile_pdf) | settings Pro panel, bulk export lock, BM location panel |
 /// | `pro_purchase_start`      | –                                                   | `PurchaseController.buyPro` |
 /// | `pro_purchase_success`    | –                                                   | purchase stream: Pro purchased |
 /// | `pro_purchase_failed`     | `reason` (canceled/error/start_failed/product_not_ready) | `PurchaseController` |
 /// | `pro_restore`             | `result` (restored/nothing/pending/error/unavailable) | `PurchaseController.restorePurchases` |
 /// | `review_prompt_requested` | `success`                                           | `ReviewPromptCoordinator.requestReview` |
+/// | `rewarded_ad_offer`       | `feature` (profile_pdf)                             | export screen: Pro/ad choice sheet with the ad option |
+/// | `rewarded_ad_shown`       | `feature`                                           | `RewardedUnlockFlow` |
+/// | `rewarded_ad_earned`      | `feature`                                           | `RewardedUnlockFlow` (once per attempt) |
+/// | `rewarded_ad_failed`      | `feature`, `reason` (load_failed/timeout/show_failed/not_earned) | `RewardedUnlockFlow` |
+/// | `app_open_ad_shown`       | –                                                   | `AppOpenAdController` (cold start) |
+/// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy) | `AppOpenAdController` (not logged for Pro / no unit) |
 ///
 /// User property: `is_pro` ("true"/"false"), set by `LvBookApp` whenever the
 /// Pro entitlement (`adsRemovedProvider`) is known.
@@ -55,6 +61,12 @@ abstract final class AnalyticsEvents {
   static const proPurchaseFailed = 'pro_purchase_failed';
   static const proRestore = 'pro_restore';
   static const reviewPromptRequested = 'review_prompt_requested';
+  static const rewardedAdOffer = 'rewarded_ad_offer';
+  static const rewardedAdShown = 'rewarded_ad_shown';
+  static const rewardedAdEarned = 'rewarded_ad_earned';
+  static const rewardedAdFailed = 'rewarded_ad_failed';
+  static const appOpenAdShown = 'app_open_ad_shown';
+  static const appOpenAdSkipped = 'app_open_ad_skipped';
 
   static const all = {
     fieldbookCreated,
@@ -75,6 +87,12 @@ abstract final class AnalyticsEvents {
     proPurchaseFailed,
     proRestore,
     reviewPromptRequested,
+    rewardedAdOffer,
+    rewardedAdShown,
+    rewardedAdEarned,
+    rewardedAdFailed,
+    appOpenAdShown,
+    appOpenAdSkipped,
   };
 }
 
@@ -100,6 +118,9 @@ abstract final class AnalyticsParams {
   static const source = 'source';
   static const reason = 'reason';
   static const success = 'success';
+
+  /// rewarded_ad_*: the feature the reward unlocks.
+  static const feature = 'feature';
 
   /// misclosure_checked / export_success: the misclosure was distributed
   /// (Correction / Adjusted RL); bulk: in at least one exported book.
@@ -137,6 +158,10 @@ abstract final class AnalyticsValues {
   static const xlsx = 'xlsx';
   static const pdfCsv = 'pdf_csv';
 
+  /// Longitudinal profile PDF: export format, pro_paywall_view.source and
+  /// rewarded_ad_*.feature.
+  static const profilePdf = 'profile_pdf';
+
   // share_status
   static const shared = 'shared';
   static const dismissed = 'dismissed';
@@ -171,6 +196,18 @@ abstract final class AnalyticsValues {
   static const nothing = 'nothing';
   static const pending = 'pending';
 
+  // rewarded_ad_failed.reason (also timeout below)
+  static const loadFailed = 'load_failed';
+  static const timeout = 'timeout';
+  static const showFailed = 'show_failed';
+  static const notEarned = 'not_earned';
+
+  // app_open_ad_skipped.reason (also timeout / load_failed above)
+  static const newUser = 'new_user';
+  static const onboarding = 'onboarding';
+  static const cooldown = 'cooldown';
+  static const busy = 'busy';
+
   // user property is_pro
   static const trueValue = 'true';
   static const falseValue = 'false';
@@ -193,6 +230,7 @@ abstract final class AnalyticsValues {
     csv,
     xlsx,
     pdfCsv,
+    profilePdf,
     shared,
     dismissed,
     unavailable,
@@ -213,6 +251,14 @@ abstract final class AnalyticsValues {
     restored,
     nothing,
     pending,
+    loadFailed,
+    timeout,
+    showFailed,
+    notEarned,
+    newUser,
+    onboarding,
+    cooldown,
+    busy,
     trueValue,
     falseValue,
     ...AnalyticsBuckets.all,

@@ -681,6 +681,83 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get exportProfileAdFailedBody =>
+      'Please try again later, or upgrade to Pro to export right away without ads.';
+
+  @override
+  String get exportProfileAdFailedTitle => 'Couldn\'t load the ad';
+
+  @override
+  String get exportProfileAdLoading => 'Loading the ad…';
+
+  @override
+  String get exportProfileAdNotEarned =>
+      'Watch the ad to the end to export the profile.';
+
+  @override
+  String get exportProfileChainage => 'Chainage';
+
+  @override
+  String get exportProfileDocTitle => 'Longitudinal profile';
+
+  @override
+  String exportProfileError(String error) {
+    return 'Couldn\'t create the profile PDF: $error';
+  }
+
+  @override
+  String exportProfileExaggeration(String ratio) {
+    return 'Vertical exaggeration $ratio';
+  }
+
+  @override
+  String get exportProfileExaggerationNotApplicable =>
+      'Vertical exaggeration: n/a (horizontal axis not to scale)';
+
+  @override
+  String get exportProfileGetPro => 'See Pro';
+
+  @override
+  String get exportProfileNoData =>
+      'A profile needs at least two stations with a ground level (RL).';
+
+  @override
+  String exportProfileOmitted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count BM/TP points without chainage are not plotted.',
+      one: '1 BM/TP point without chainage is not plotted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportProfilePdfTooltip => 'Profile PDF';
+
+  @override
+  String get exportProfileProBody =>
+      'Upgrade to Pro to export profiles any time without ads, or watch a short ad to export this profile once.';
+
+  @override
+  String get exportProfileProBodyNoAd =>
+      'Upgrade to Pro to export the longitudinal profile as a PDF.';
+
+  @override
+  String get exportProfileProTitle => 'Profile PDF is a Pro feature';
+
+  @override
+  String get exportProfileSpacingChainage =>
+      'Horizontal axis: chainage read from the station names (No. stations 20 apart).';
+
+  @override
+  String get exportProfileSpacingEqual =>
+      'Horizontal axis: stations equally spaced; the station names carry no chainage (not to scale).';
+
+  @override
+  String get exportProfileWatchAd => 'Watch an ad to export once';
+
+  @override
   String get exportReductionHi => 'Height of instrument';
 
   @override

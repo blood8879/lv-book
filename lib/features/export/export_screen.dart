@@ -17,6 +17,7 @@ import 'csv_exporter.dart';
 import 'xlsx_exporter.dart';
 import '../ads/ad_manager.dart';
 import '../ads/ad_providers.dart';
+import '../ads/rewarded_unlock.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_providers.dart';
 import '../pro/pro_pdf_settings.dart';
@@ -24,8 +25,12 @@ import '../pro/pro_providers.dart';
 import '../project/data/project_providers.dart';
 import '../review/review_providers.dart';
 import '../settings/misclosure_tolerance_repository.dart';
+import '../settings/settings_screen.dart';
 import 'export_file_namer.dart';
 import 'export_history_repository.dart';
+import 'profile_data.dart';
+import 'profile_pdf.dart';
+import 'profile_pro_gate_sheet.dart';
 
 class ExportScreen extends ConsumerStatefulWidget {
   final FieldBook fieldBook;
@@ -53,6 +58,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   InterstitialAd? _interstitialAd;
   ProPdfSettings? _proPdfSettings;
   String _projectName = '';
+
+  /// Credit from an earned rewarded ad: exactly one profile PDF export. It
+  /// is given back when building the file fails, so a retry needs no
+  /// second ad; it is gone when the screen closes.
+  final _profileUnlock = OneTimeUnlock();
+  bool _profileBusy = false;
 
   @override
   void initState() {
@@ -199,6 +210,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             icon: const Icon(Icons.grid_on),
             tooltip: l10n.exportShareXlsxTooltip,
             onPressed: () => _shareXlsx(context),
+          ),
+          IconButton(
+            key: const ValueKey('export-share-profile'),
+            icon: const Icon(Icons.area_chart),
+            tooltip: l10n.exportProfilePdfTooltip,
+            onPressed: _profileBusy ? null : () => _onProfilePdf(context),
           ),
         ],
       ),
@@ -373,5 +390,216 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         AppSnackbar.error(context, l10n.exportXlsxError('$e'));
       }
     }
+  }
+
+  // ── Longitudinal profile PDF (Pro; free users may watch a rewarded ad) ──
+
+  /// Pro (or an unused ad credit) exports right away; a free user chooses
+  /// between Pro and watching an ad. Nothing is offered when the book has
+  /// fewer than two stations with an RL.
+  Future<void> _onProfilePdf(BuildContext context) async {
+    final l10n = context.l10n;
+    final tolerance = await ref.read(misclosureToleranceProvider.future);
+    final data = profileDataForFieldBook(
+      widget.fieldBook,
+      widget.measurements,
+      startElevation: widget.startElevation,
+      tolerance: tolerance,
+    );
+    if (!context.mounted) return;
+    if (!data.canPlot) {
+      AppSnackbar.error(context, l10n.exportProfileNoData);
+      return;
+    }
+    final isPro = await ref.read(adsRemovedProvider.future);
+    if (!context.mounted) return;
+    if (isPro) {
+      await _shareProfilePdf(context);
+      return;
+    }
+    if (_profileUnlock.isAvailable) {
+      await _shareProfileWithUnlock(context);
+      return;
+    }
+
+    final loader = ref.read(rewardedAdLoaderProvider);
+    final choice = await showModalBottomSheet<ProfileGateChoice>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => ProfileProGateSheet(offerAd: loader != null),
+    );
+    if (!context.mounted || choice == null) return;
+    switch (choice) {
+      case ProfileGateChoice.pro:
+        await _openProFromProfile(context);
+      case ProfileGateChoice.ad:
+        if (loader != null) await _watchAdForProfile(context, loader);
+    }
+  }
+
+  /// The existing paywall (Settings' Pro panel); exports right away when
+  /// the user comes back with Pro.
+  Future<void> _openProFromProfile(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        settings: const RouteSettings(name: AnalyticsScreens.settings),
+        builder: (_) =>
+            const SettingsScreen(paywallSource: AnalyticsValues.profilePdf),
+      ),
+    );
+    if (!context.mounted) return;
+    final isPro = await ref.read(adsRemovedProvider.future);
+    if (isPro && context.mounted) await _shareProfilePdf(context);
+  }
+
+  Future<void> _watchAdForProfile(
+    BuildContext context,
+    RewardedAdLoader loader,
+  ) async {
+    final l10n = context.l10n;
+    setState(() => _profileBusy = true);
+    try {
+      final flow = RewardedUnlockFlow(
+        loader: loader,
+        analytics: ref.read(analyticsServiceProvider),
+        feature: AnalyticsValues.profilePdf,
+      );
+      final navigator = Navigator.of(context, rootNavigator: true);
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _AdLoadingDialog(message: l10n.exportProfileAdLoading),
+      );
+      final loaded = await flow.load();
+      navigator.pop();
+      final ad = loaded.ad;
+      final failure = ad == null ? loaded.failure : await flow.show(ad);
+      if (!context.mounted) return;
+      if (failure == null) {
+        _profileUnlock.grant();
+        await _shareProfileWithUnlock(context);
+      } else if (failure == RewardedFailure.notEarned) {
+        AppSnackbar.error(context, l10n.exportProfileAdNotEarned);
+      } else {
+        final seePro = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.exportProfileAdFailedTitle),
+            content: Text(l10n.exportProfileAdFailedBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.coreClose),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.exportProfileGetPro),
+              ),
+            ],
+          ),
+        );
+        if (seePro == true && context.mounted) {
+          await _openProFromProfile(context);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _profileBusy = false);
+    }
+  }
+
+  /// Spends the ad credit on one export; gives it back if the file could
+  /// not be built or shared.
+  Future<void> _shareProfileWithUnlock(BuildContext context) async {
+    if (!_profileUnlock.consume()) return;
+    final shared = await _shareProfilePdf(context);
+    if (!shared) _profileUnlock.grant();
+  }
+
+  /// Builds and shares the profile PDF; true once the share sheet returned.
+  /// No interstitial follows: Pro users see none, and a free user has just
+  /// watched a rewarded ad for this export.
+  Future<bool> _shareProfilePdf(BuildContext context) async {
+    final l10n = context.l10n;
+    var shared = false;
+    try {
+      final tolerance = await ref.read(misclosureToleranceProvider.future);
+      final bytes = await ProfilePdfExporter.generate(
+        fieldBook: widget.fieldBook,
+        measurements: widget.measurements,
+        bmName: widget.bmName,
+        startElevation: widget.startElevation,
+        closingBmName: widget.closingBmName,
+        projectName: _projectName,
+        tolerance: tolerance,
+        proSettings: _proPdfSettings,
+        l10n: l10n,
+      );
+      final dir = await getTemporaryDirectory();
+      final fileName = ExportFileNamer()
+          .next(
+            fieldBook: widget.fieldBook,
+            extension: 'pdf',
+            projectName: _projectName,
+            proSettings: _proPdfSettings,
+          )
+          .replaceFirst(RegExp(r'\.pdf$'), '_profile.pdf');
+      final file = File('${dir.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      final shareResult = await Share.shareXFiles([XFile(file.path)]);
+      shared = true;
+      _logExport(
+        AnalyticsValues.profilePdf,
+        result: shareResult,
+        adjusted: _adjusted(tolerance),
+      );
+      await ExportHistoryRepository().record(
+        ExportHistoryRecord(
+          fileName: file.path.split('/').last,
+          fieldBookTitle: widget.fieldBook.title,
+          format: 'pdf',
+          exportedAt: DateTime.now(),
+        ),
+      );
+      await ref
+          .read(reviewPromptCoordinatorProvider)
+          .handleShareResult(
+            dismissed: shareResult.status == ShareResultStatus.dismissed,
+            showInterstitial: () async {},
+          );
+    } catch (e) {
+      // Already counted as exported when only the history step failed.
+      if (!shared) _logExport(AnalyticsValues.profilePdf);
+      if (context.mounted) {
+        AppSnackbar.error(context, l10n.exportProfileError('$e'));
+      }
+    }
+    return shared;
+  }
+}
+
+class _AdLoadingDialog extends StatelessWidget {
+  final String message;
+
+  const _AdLoadingDialog({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: Text(message)),
+          ],
+        ),
+      ),
+    );
   }
 }

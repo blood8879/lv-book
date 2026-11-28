@@ -1204,6 +1204,120 @@ abstract class AppLocalizations {
   /// **'Couldn\'t create the PDF: {error}'**
   String exportPdfError(String error);
 
+  /// No description provided for @exportProfileAdFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again later, or upgrade to Pro to export right away without ads.'**
+  String get exportProfileAdFailedBody;
+
+  /// No description provided for @exportProfileAdFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the ad'**
+  String get exportProfileAdFailedTitle;
+
+  /// No description provided for @exportProfileAdLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the ad…'**
+  String get exportProfileAdLoading;
+
+  /// No description provided for @exportProfileAdNotEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the ad to the end to export the profile.'**
+  String get exportProfileAdNotEarned;
+
+  /// Profile PDF: horizontal distance along the line (row label in the data table).
+  ///
+  /// In en, this message translates to:
+  /// **'Chainage'**
+  String get exportProfileChainage;
+
+  /// Title of the profile PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitudinal profile'**
+  String get exportProfileDocTitle;
+
+  /// No description provided for @exportProfileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the profile PDF: {error}'**
+  String exportProfileError(String error);
+
+  /// Profile PDF: vertical scale divided by horizontal scale, e.g. ×20.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical exaggeration {ratio}'**
+  String exportProfileExaggeration(String ratio);
+
+  /// Profile PDF when stations are equally spaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical exaggeration: n/a (horizontal axis not to scale)'**
+  String get exportProfileExaggerationNotApplicable;
+
+  /// No description provided for @exportProfileGetPro.
+  ///
+  /// In en, this message translates to:
+  /// **'See Pro'**
+  String get exportProfileGetPro;
+
+  /// Snackbar when the field book has fewer than two stations with an RL.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile needs at least two stations with a ground level (RL).'**
+  String get exportProfileNoData;
+
+  /// Profile PDF footnote: benchmark / turning points left out of the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 BM/TP point without chainage is not plotted.} other{{count} BM/TP points without chainage are not plotted.}}'**
+  String exportProfileOmitted(int count);
+
+  /// Export screen app bar button: share a longitudinal profile (ground level along the stations) as a PDF. Pro feature.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile PDF'**
+  String get exportProfilePdfTooltip;
+
+  /// No description provided for @exportProfileProBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro to export profiles any time without ads, or watch a short ad to export this profile once.'**
+  String get exportProfileProBody;
+
+  /// No description provided for @exportProfileProBodyNoAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro to export the longitudinal profile as a PDF.'**
+  String get exportProfileProBodyNoAd;
+
+  /// No description provided for @exportProfileProTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile PDF is a Pro feature'**
+  String get exportProfileProTitle;
+
+  /// Profile PDF footnote when stations are placed at their real chainage.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis: chainage read from the station names (No. stations 20 apart).'**
+  String get exportProfileSpacingChainage;
+
+  /// Profile PDF footnote when stations are equally spaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis: stations equally spaced; the station names carry no chainage (not to scale).'**
+  String get exportProfileSpacingEqual;
+
+  /// No description provided for @exportProfileWatchAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch an ad to export once'**
+  String get exportProfileWatchAd;
+
   /// Reduction method value in PDF/CSV.
   ///
   /// In en, this message translates to:

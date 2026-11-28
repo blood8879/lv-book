@@ -633,6 +633,73 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get exportProfileAdFailedBody =>
+      '잠시 후 다시 시도하거나, Pro로 업그레이드해 광고 없이 바로 내보내세요.';
+
+  @override
+  String get exportProfileAdFailedTitle => '광고를 불러오지 못했습니다';
+
+  @override
+  String get exportProfileAdLoading => '광고를 불러오는 중…';
+
+  @override
+  String get exportProfileAdNotEarned => '광고를 끝까지 시청해야 종단면도를 내보낼 수 있습니다.';
+
+  @override
+  String get exportProfileChainage => '추가거리';
+
+  @override
+  String get exportProfileDocTitle => '종단면도';
+
+  @override
+  String exportProfileError(String error) {
+    return '종단면도 PDF 생성 실패: $error';
+  }
+
+  @override
+  String exportProfileExaggeration(String ratio) {
+    return '수직 과장 $ratio';
+  }
+
+  @override
+  String get exportProfileExaggerationNotApplicable =>
+      '수직 과장: 해당 없음 (수평 축척 없음)';
+
+  @override
+  String get exportProfileGetPro => 'Pro 알아보기';
+
+  @override
+  String get exportProfileNoData => '종단면도를 그리려면 지반고가 있는 측점이 2개 이상 필요합니다.';
+
+  @override
+  String exportProfileOmitted(int count) {
+    return '추가거리가 없는 BM·TP $count점은 종단면에서 제외했습니다.';
+  }
+
+  @override
+  String get exportProfilePdfTooltip => '종단면도 PDF';
+
+  @override
+  String get exportProfileProBody =>
+      'Pro로 업그레이드하면 광고 없이 언제든 내보낼 수 있습니다. 또는 짧은 광고를 보고 이번 한 번만 내보낼 수 있습니다.';
+
+  @override
+  String get exportProfileProBodyNoAd => 'Pro로 업그레이드하면 종단면도를 PDF로 내보낼 수 있습니다.';
+
+  @override
+  String get exportProfileProTitle => '종단면도 PDF는 Pro 기능입니다';
+
+  @override
+  String get exportProfileSpacingChainage => '수평축: 측점명의 추가거리 (No. 간격 20)';
+
+  @override
+  String get exportProfileSpacingEqual =>
+      '수평축: 측점명에 추가거리가 없어 측점을 같은 간격으로 배치했습니다 (축척 없음).';
+
+  @override
+  String get exportProfileWatchAd => '광고 보고 1회 내보내기';
+
+  @override
   String get exportReductionHi => '기고식';
 
   @override

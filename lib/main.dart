@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'features/ads/ad_manager.dart';
+import 'features/ads/app_open_ad_controller.dart';
 import 'features/analytics/analytics_providers.dart';
 import 'features/analytics/firebase_analytics_service.dart';
 import 'features/backup/auto_backup_service.dart';
@@ -29,6 +30,12 @@ void main() async {
     ),
   );
   _runAutoBackup();
+  // Cold start only (once per process); never blocks startup. See
+  // AppOpenAdPolicy for the conditions.
+  AppOpenAdController.runOnColdStart(
+    analytics: analytics,
+    navigatorKey: LvBookApp.navigatorKey,
+  );
 }
 
 /// Fire-and-forget daily snapshot; must never block or crash startup.

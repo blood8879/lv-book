@@ -690,6 +690,84 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get exportProfileAdFailedBody =>
+      'Inténtalo más tarde o pásate a Pro para exportar al momento y sin anuncios.';
+
+  @override
+  String get exportProfileAdFailedTitle => 'No se pudo cargar el anuncio';
+
+  @override
+  String get exportProfileAdLoading => 'Cargando el anuncio…';
+
+  @override
+  String get exportProfileAdNotEarned =>
+      'Mira el anuncio hasta el final para exportar el perfil.';
+
+  @override
+  String get exportProfileChainage => 'Progresiva';
+
+  @override
+  String get exportProfileDocTitle => 'Perfil longitudinal';
+
+  @override
+  String exportProfileError(String error) {
+    return 'No se pudo crear el PDF del perfil: $error';
+  }
+
+  @override
+  String exportProfileExaggeration(String ratio) {
+    return 'Exageración vertical $ratio';
+  }
+
+  @override
+  String get exportProfileExaggerationNotApplicable =>
+      'Exageración vertical: no aplica (eje horizontal sin escala)';
+
+  @override
+  String get exportProfileGetPro => 'Ver Pro';
+
+  @override
+  String get exportProfileNoData =>
+      'El perfil necesita al menos dos puntos con cota.';
+
+  @override
+  String exportProfileOmitted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count puntos BM/TP sin progresiva no se dibujan.',
+      one: '1 punto BM/TP sin progresiva no se dibuja.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportProfilePdfTooltip => 'Perfil longitudinal PDF';
+
+  @override
+  String get exportProfileProBody =>
+      'Pásate a Pro para exportar perfiles cuando quieras y sin anuncios, o mira un anuncio breve para exportar este perfil una vez.';
+
+  @override
+  String get exportProfileProBodyNoAd =>
+      'Pásate a Pro para exportar el perfil longitudinal en PDF.';
+
+  @override
+  String get exportProfileProTitle =>
+      'El perfil longitudinal PDF es una función Pro';
+
+  @override
+  String get exportProfileSpacingChainage =>
+      'Eje horizontal: progresiva leída de los nombres de punto (puntos No. cada 20).';
+
+  @override
+  String get exportProfileSpacingEqual =>
+      'Eje horizontal: puntos a igual distancia; los nombres no indican la progresiva (sin escala).';
+
+  @override
+  String get exportProfileWatchAd => 'Ver un anuncio y exportar una vez';
+
+  @override
   String get exportReductionHi => 'Altura instrumental';
 
   @override

@@ -729,6 +729,69 @@
       }
     }
   },
+  "exportProfileAdFailedBody": "Please try again later, or upgrade to Pro to export right away without ads.",
+  "exportProfileAdFailedTitle": "Couldn't load the ad",
+  "exportProfileAdLoading": "Loading the ad…",
+  "exportProfileAdNotEarned": "Watch the ad to the end to export the profile.",
+  "exportProfileChainage": "Chainage",
+  "@exportProfileChainage": {
+    "description": "Profile PDF: horizontal distance along the line (row label in the data table)."
+  },
+  "exportProfileDocTitle": "Longitudinal profile",
+  "@exportProfileDocTitle": {
+    "description": "Title of the profile PDF."
+  },
+  "exportProfileError": "Couldn't create the profile PDF: {error}",
+  "@exportProfileError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportProfileExaggeration": "Vertical exaggeration {ratio}",
+  "@exportProfileExaggeration": {
+    "description": "Profile PDF: vertical scale divided by horizontal scale, e.g. ×20.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "exportProfileExaggerationNotApplicable": "Vertical exaggeration: n/a (horizontal axis not to scale)",
+  "@exportProfileExaggerationNotApplicable": {
+    "description": "Profile PDF when stations are equally spaced."
+  },
+  "exportProfileGetPro": "See Pro",
+  "exportProfileNoData": "A profile needs at least two stations with a ground level (RL).",
+  "@exportProfileNoData": {
+    "description": "Snackbar when the field book has fewer than two stations with an RL."
+  },
+  "exportProfileOmitted": "{count, plural, =1{1 BM/TP point without chainage is not plotted.} other{{count} BM/TP points without chainage are not plotted.}}",
+  "@exportProfileOmitted": {
+    "description": "Profile PDF footnote: benchmark / turning points left out of the profile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportProfilePdfTooltip": "Profile PDF",
+  "@exportProfilePdfTooltip": {
+    "description": "Export screen app bar button: share a longitudinal profile (ground level along the stations) as a PDF. Pro feature."
+  },
+  "exportProfileProBody": "Upgrade to Pro to export profiles any time without ads, or watch a short ad to export this profile once.",
+  "exportProfileProBodyNoAd": "Upgrade to Pro to export the longitudinal profile as a PDF.",
+  "exportProfileProTitle": "Profile PDF is a Pro feature",
+  "exportProfileSpacingChainage": "Horizontal axis: chainage read from the station names (No. stations 20 apart).",
+  "@exportProfileSpacingChainage": {
+    "description": "Profile PDF footnote when stations are placed at their real chainage."
+  },
+  "exportProfileSpacingEqual": "Horizontal axis: stations equally spaced; the station names carry no chainage (not to scale).",
+  "@exportProfileSpacingEqual": {
+    "description": "Profile PDF footnote when stations are equally spaced."
+  },
+  "exportProfileWatchAd": "Watch an ad to export once",
   "exportReductionHi": "Height of instrument",
   "@exportReductionHi": {
     "description": "Reduction method value in PDF/CSV."
