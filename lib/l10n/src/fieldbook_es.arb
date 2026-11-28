@@ -70,7 +70,7 @@
   "fieldbookRestoreButton": "Restaurar",
   "fieldbookBackupRestoredMessage": "Copia restaurada como un proyecto nuevo.",
   "fieldbookRestoreBackupError": "No se pudo restaurar la copia: {error}",
-  "fieldbookTitleLabel": "Título de la libreta *",
+  "fieldbookTitleLabel": "Título de la libreta",
   "fieldbookTitleHint": "Título de la libreta",
   "fieldbookSelectBm": "Elegir BM",
   "fieldbookEnterManually": "Ingresar a mano",
@@ -99,7 +99,7 @@
   "fieldbookCsvImportedWithWarnings": "Libreta importada. {warnings}",
   "fieldbookImportButton": "Importar",
   "fieldbookEmptyTitle": "Cree su primera libreta",
-  "fieldbookEmptyMessage": "Toque + para crear una libreta\no importe registros existentes desde CSV o Excel.",
+  "fieldbookEmptyMessage": "Indique el BM inicial y su cota, y escriba VAt/VAd: la AI y las cotas se calculan al momento.\nTambién puede importar registros existentes desde CSV o Excel.",
   "fieldbookSearchLabel": "Buscar libretas",
   "fieldbookSearchHint": "Título, tramo, topógrafo, fecha",
   "fieldbookBulkExportButton": "Exportar varias",
@@ -173,5 +173,11 @@
   "fieldbookColumnAdjustedRl": "Cota comp.",
   "fieldbookAdjustmentNote": "Error de cierre {misclosure} repartido por igual entre {setups, plural, =1{1 estación} other{{setups} estaciones}}",
   "fieldbookAdjustmentOutsideTolerance": "Fuera de tolerancia: no se compensa",
-  "fieldbookAdjustmentNotApplied": "Revisión necesaria: no se compensa"
+  "fieldbookAdjustmentNotApplied": "Revisión necesaria: no se compensa",
+  "fieldbookDefaultTitle": "Libreta {number}",
+  "fieldbookStartElevationRequired": "Introduzca la cota inicial",
+  "fieldbookSampleGuideTitle": "Esta es una libreta de ejemplo",
+  "fieldbookSampleGuideMessage": "La AI y las cotas se calculan al escribir y el error de cierre se comprueba abajo. Toque Exportar para ver el PDF. Puede eliminar la obra de ejemplo cuando quiera desde la pantalla de inicio.",
+  "fieldbookNextStepHintTitle": "Siguiente: cerrar el itinerario",
+  "fieldbookNextStepHintMessage": "Termine en un BM conocido: indíquelo en Cota de cierre, arriba, e introduzca su VAd. El error de cierre se comprueba abajo y Exportar genera el PDF."
 }

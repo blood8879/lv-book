@@ -1019,6 +1019,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fieldbookCutLetter => 'C';
 
   @override
+  String fieldbookDefaultTitle(int number) {
+    return 'Libreta $number';
+  }
+
+  @override
   String fieldbookDeleteConfirm(String title) {
     return '¿Eliminar la libreta \"$title\"?';
   }
@@ -1057,7 +1062,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fieldbookEmptyMessage =>
-      'Toque + para crear una libreta\no importe registros existentes desde CSV o Excel.';
+      'Indique el BM inicial y su cota, y escriba VAt/VAd: la AI y las cotas se calculan al momento.\nTambién puede importar registros existentes desde CSV o Excel.';
 
   @override
   String get fieldbookEmptyTitle => 'Cree su primera libreta';
@@ -1130,6 +1135,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fieldbookNewTitle => 'Nueva libreta';
+
+  @override
+  String get fieldbookNextStepHintMessage =>
+      'Termine en un BM conocido: indíquelo en Cota de cierre, arriba, e introduzca su VAd. El error de cierre se comprueba abajo y Exportar genera el PDF.';
+
+  @override
+  String get fieldbookNextStepHintTitle => 'Siguiente: cerrar el itinerario';
 
   @override
   String get fieldbookNoDataToExport => 'No hay datos para exportar';
@@ -1215,6 +1227,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fieldbookRowUnsetManualTp => 'Quitar TP manual';
 
   @override
+  String get fieldbookSampleGuideMessage =>
+      'La AI y las cotas se calculan al escribir y el error de cierre se comprueba abajo. Toque Exportar para ver el PDF. Puede eliminar la obra de ejemplo cuando quiera desde la pantalla de inicio.';
+
+  @override
+  String get fieldbookSampleGuideTitle => 'Esta es una libreta de ejemplo';
+
+  @override
   String get fieldbookSaveStatusAutosaved => 'Guardado automático';
 
   @override
@@ -1262,6 +1281,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String fieldbookStartElevationLabel(String unit) {
     return 'Cota inicial ($unit) *';
   }
+
+  @override
+  String get fieldbookStartElevationRequired => 'Introduzca la cota inicial';
 
   @override
   String get fieldbookStartRlLabel => 'Cota inicial';
@@ -1345,7 +1367,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fieldbookTitleHint => 'Título de la libreta';
 
   @override
-  String get fieldbookTitleLabel => 'Título de la libreta *';
+  String get fieldbookTitleLabel => 'Título de la libreta';
 
   @override
   String get fieldbookToleranceCheckTitle => 'Revise la tolerancia';

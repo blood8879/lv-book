@@ -80,6 +80,20 @@ class SampleProjectService {
     return _inFlight ??= _create(l10n).whenComplete(() => _inFlight = null);
   }
 
+  /// The sample's level book in [projectId] (null when it was deleted), so
+  /// the first-run flow can open it directly in the editor.
+  Future<FieldBook?> sampleFieldBookOf(int projectId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'field_books',
+      where: 'project_id = ?',
+      whereArgs: [projectId],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : FieldBook.fromMap(rows.first);
+  }
+
   Future<Project> _create(AppLocalizations l10n) async {
     final db = await _dbHelper.database;
     final now = DateTime.now();

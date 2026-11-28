@@ -941,6 +941,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fieldbookCutLetter => '절';
 
   @override
+  String fieldbookDefaultTitle(int number) {
+    return '야장 $number';
+  }
+
+  @override
   String fieldbookDeleteConfirm(String title) {
     return '\"$title\" 야장을 삭제하시겠습니까?';
   }
@@ -979,7 +984,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fieldbookEmptyMessage =>
-      '+ 버튼으로 새 야장을 만들거나\nCSV·Excel 가져오기로 기존 기록을 불러올 수 있습니다.';
+      '시작 BM과 표고를 넣고 BS/FS를 입력하면 IH/GH가 바로 계산됩니다.\n기존 기록은 CSV·Excel로 가져올 수 있습니다.';
 
   @override
   String get fieldbookEmptyTitle => '첫 야장을 만들어 보세요';
@@ -1047,6 +1052,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fieldbookNewTitle => '새 야장';
+
+  @override
+  String get fieldbookNextStepHintMessage =>
+      '알고 있는 BM에서 끝내세요. 위쪽 \'폐합 표고\'에서 BM을 지정하고 그 FS를 입력하면 아래에서 폐합오차가 확인되고, 내보내기로 PDF를 만들 수 있습니다.';
+
+  @override
+  String get fieldbookNextStepHintTitle => '다음 단계: 폐합하기';
 
   @override
   String get fieldbookNoDataToExport => '내보낼 데이터가 없습니다';
@@ -1131,6 +1143,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fieldbookRowUnsetManualTp => '수동 TP 해제';
 
   @override
+  String get fieldbookSampleGuideMessage =>
+      '입력하는 대로 IH/GH가 자동 계산되고 아래에서 폐합오차를 확인할 수 있습니다. 내보내기를 누르면 PDF를 볼 수 있어요. 예제 현장은 홈 화면에서 언제든 삭제할 수 있습니다.';
+
+  @override
+  String get fieldbookSampleGuideTitle => '예제 야장입니다';
+
+  @override
   String get fieldbookSaveStatusAutosaved => '자동저장됨';
 
   @override
@@ -1178,6 +1197,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String fieldbookStartElevationLabel(String unit) {
     return '시작 표고 ($unit) *';
   }
+
+  @override
+  String get fieldbookStartElevationRequired => '시작 표고를 입력하세요';
 
   @override
   String get fieldbookStartRlLabel => '시작 표고';
@@ -1261,7 +1283,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fieldbookTitleHint => '야장 제목';
 
   @override
-  String get fieldbookTitleLabel => '야장 제목 *';
+  String get fieldbookTitleLabel => '야장 제목';
 
   @override
   String get fieldbookToleranceCheckTitle => '허용오차 확인 필요';

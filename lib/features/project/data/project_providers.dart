@@ -21,14 +21,17 @@ class ProjectListNotifier extends AsyncNotifier<List<Project>> {
     return repo.getAll();
   }
 
-  Future<void> addProject(String name, String? description) async {
+  /// Creates the project and returns it with its id (the caller opens it).
+  Future<Project> addProject(String name, String? description) async {
     final repo = ref.read(projectRepositoryProvider);
-    await repo.create(Project(name: name, description: description));
+    final project = Project(name: name, description: description);
+    final id = await repo.create(project);
     ref.read(analyticsServiceProvider).logEvent(
       AnalyticsEvents.projectCreated,
       {AnalyticsParams.method: AnalyticsValues.manual},
     );
     ref.invalidateSelf();
+    return project.copyWith(id: id);
   }
 
   Future<void> updateProject(Project project) async {

@@ -110,6 +110,7 @@ void _showAddProjectDialog(BuildContext context, WidgetRef ref) {
   final l10n = context.l10n;
   final nameController = TextEditingController();
   final descController = TextEditingController();
+  var saving = false;
 
   showDialog(
     context: context,
@@ -138,19 +139,33 @@ void _showAddProjectDialog(BuildContext context, WidgetRef ref) {
           child: Text(l10n.coreCancel),
         ),
         FilledButton(
-          onPressed: () {
+          onPressed: () async {
             final name = nameController.text.trim();
-            if (name.isNotEmpty) {
-              ref
-                  .read(projectListProvider.notifier)
-                  .addProject(
-                    name,
-                    descController.text.trim().isEmpty
-                        ? null
-                        : descController.text.trim(),
-                  );
-              Navigator.pop(context);
-            }
+            if (name.isEmpty || saving) return;
+            saving = true;
+            final description = descController.text.trim();
+            final dialogNavigator = Navigator.of(context);
+            final container = ProviderScope.containerOf(context, listen: false);
+            final project = await ref
+                .read(projectListProvider.notifier)
+                .addProject(name, description.isEmpty ? null : description);
+            if (!dialogNavigator.mounted) return;
+            dialogNavigator.pop();
+            // Straight into the new site with its first level book sheet
+            // open, instead of back to the list with an empty project.
+            dialogNavigator
+                .push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: AnalyticsScreens.projectDetail,
+                    ),
+                    builder: (_) => ProjectDetailScreen(
+                      project: project,
+                      openNewFieldBook: true,
+                    ),
+                  ),
+                )
+                .then((_) => container.invalidate(dashboardStatsProvider));
           },
           child: Text(l10n.coreAdd),
         ),
@@ -559,16 +574,15 @@ class _EmptyProjectStateState extends ConsumerState<_EmptyProjectState> {
     final container = ProviderScope.containerOf(context, listen: false);
     final navigator = Navigator.of(context);
     final l10n = context.l10n;
+    final analytics = ref.read(analyticsServiceProvider);
     try {
-      final project = await ref
-          .read(sampleProjectServiceProvider)
-          .createSampleProject(l10n: l10n);
-      ref.read(analyticsServiceProvider).logEvent(
-        AnalyticsEvents.projectCreated,
-        {AnalyticsParams.method: AnalyticsValues.sample},
-      );
+      final service = ref.read(sampleProjectServiceProvider);
+      final project = await service.createSampleProject(l10n: l10n);
+      analytics.logEvent(AnalyticsEvents.projectCreated, {
+        AnalyticsParams.method: AnalyticsValues.sample,
+      });
+      final fieldBook = await service.sampleFieldBookOf(project.id!);
       if (!mounted) return;
-      AppSnackbar.success(context, l10n.projectSampleCreatedMessage);
       container.invalidate(projectListProvider);
       container.invalidate(dashboardStatsProvider);
       navigator
@@ -581,6 +595,23 @@ class _EmptyProjectStateState extends ConsumerState<_EmptyProjectState> {
             ),
           )
           .then((_) => container.invalidate(dashboardStatsProvider));
+      if (fieldBook == null) {
+        AppSnackbar.success(context, l10n.projectSampleCreatedMessage);
+        return;
+      }
+      // Open the filled-in sample book itself (project detail stays
+      // underneath, so Back shows where it lives and how to delete it).
+      analytics.logEvent(AnalyticsEvents.sampleFieldbookOpened);
+      navigator.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: AnalyticsScreens.fieldbookEdit),
+          builder: (_) => FieldBookEditScreen(
+            fieldBook: fieldBook,
+            projectId: project.id!,
+            showSampleGuide: true,
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _creatingSample = false);

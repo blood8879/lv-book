@@ -1008,6 +1008,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldbookCutLetter => 'C';
 
   @override
+  String fieldbookDefaultTitle(int number) {
+    return 'Level book $number';
+  }
+
+  @override
   String fieldbookDeleteConfirm(String title) {
     return 'Delete level book \"$title\"?';
   }
@@ -1046,7 +1051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldbookEmptyMessage =>
-      'Tap + to create a level book,\nor import existing records from CSV or Excel.';
+      'Enter the start BM and its RL, then type BS/FS: HI and RL are calculated as you go.\nYou can also import existing records from CSV or Excel.';
 
   @override
   String get fieldbookEmptyTitle => 'Create your first level book';
@@ -1118,6 +1123,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldbookNewTitle => 'New level book';
+
+  @override
+  String get fieldbookNextStepHintMessage =>
+      'End on a known BM: set it with Closing RL at the top and enter its FS. The misclosure is checked below, and Export makes the PDF.';
+
+  @override
+  String get fieldbookNextStepHintTitle => 'Next: close the run';
 
   @override
   String get fieldbookNoDataToExport => 'No data to export';
@@ -1203,6 +1215,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldbookRowUnsetManualTp => 'Unset manual TP';
 
   @override
+  String get fieldbookSampleGuideMessage =>
+      'HI/RL are calculated as you type and the misclosure is checked below. Tap Export to see the PDF. Delete the sample site anytime from the home screen.';
+
+  @override
+  String get fieldbookSampleGuideTitle => 'This is a sample level book';
+
+  @override
   String get fieldbookSaveStatusAutosaved => 'Autosaved';
 
   @override
@@ -1250,6 +1269,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String fieldbookStartElevationLabel(String unit) {
     return 'Start RL ($unit) *';
   }
+
+  @override
+  String get fieldbookStartElevationRequired => 'Enter the start RL';
 
   @override
   String get fieldbookStartRlLabel => 'Start RL';
@@ -1333,7 +1355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldbookTitleHint => 'Level book title';
 
   @override
-  String get fieldbookTitleLabel => 'Level book title *';
+  String get fieldbookTitleLabel => 'Level book title';
 
   @override
   String get fieldbookToleranceCheckTitle => 'Tolerance check required';

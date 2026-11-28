@@ -59,6 +59,14 @@ class FieldBookListScreen extends ConsumerWidget {
           onDuplicate: (fieldBook) =>
               _duplicateFieldBook(context, ref, fieldBook),
           onDelete: (fieldBook) => _confirmDelete(context, ref, fieldBook),
+          onCreate: () {
+            _logOnboardingStep(ref, AnalyticsValues.stepEmptyCreate);
+            _showCreateDialog(context, ref);
+          },
+          onImport: () {
+            _logOnboardingStep(ref, AnalyticsValues.stepEmptyImport);
+            _showCsvImportDialog(context, ref);
+          },
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -220,298 +228,8 @@ class FieldBookListScreen extends ConsumerWidget {
     }
   }
 
-  void _showCreateDialog(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final titleController = TextEditingController();
-    final elevationController = TextEditingController();
-    final bmNameController = TextEditingController();
-    final surveyorController = TextEditingController();
-    final checkerController = TextEditingController();
-    final instrumentController = TextEditingController();
-    final weatherController = TextEditingController();
-    final workSectionController = TextEditingController();
-    final jobNumberController = TextEditingController();
-    final benchmarksAsync = ref.read(benchmarkListProvider(projectId));
-    final allBenchmarks = benchmarksAsync.valueOrNull ?? [];
-    final benchmarks = BenchMarkRecheck.selectableForFieldBook(allBenchmarks);
-    final existingFieldBooks =
-        ref.read(fieldBookListProvider(projectId)).valueOrNull ?? const [];
-    final quickStart = FieldBookQuickStart.suggest(
-      fieldBooks: existingFieldBooks,
-      benchmarks: benchmarks,
-    );
-    surveyorController.text = quickStart.surveyor ?? '';
-    checkerController.text = quickStart.checker ?? '';
-    instrumentController.text = quickStart.instrument ?? '';
-    weatherController.text = quickStart.weather ?? '';
-    workSectionController.text = quickStart.workSection ?? '';
-    jobNumberController.text = quickStart.jobNumber ?? '';
-    BenchMark? selectedBm =
-        quickStart.startBm ?? (benchmarks.isNotEmpty ? benchmarks.first : null);
-    bool useCustomBm = benchmarks.isEmpty; // default to custom if no BMs exist
-    if (quickStart.startBm != null) useCustomBm = false;
-    var reductionMethod = quickStart.reductionMethod;
-    final unit = ref.read(lengthUnitProvider).symbol;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final colors = sheetContext.appColors;
-        return Padding(
-          // Keyboard height when it is up, otherwise the navigation-bar
-          // inset (padding drops to 0 while the keyboard covers it).
-          padding: EdgeInsets.only(
-            bottom:
-                MediaQuery.viewInsetsOf(sheetContext).bottom +
-                MediaQuery.paddingOf(sheetContext).bottom,
-          ),
-          child: StatefulBuilder(
-            builder: (sheetContext, setState) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.fieldbookNewTitle,
-                      style: Theme.of(sheetContext).textTheme.titleLarge,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: titleController,
-                    decoration: InputDecoration(
-                      labelText: l10n.fieldbookTitleLabel,
-                      hintText: l10n.fieldbookTitleHint,
-                    ),
-                    autofocus: true,
-                  ),
-                  const SizedBox(height: 12),
-                  // Toggle between BM selection and custom input
-                  if (benchmarks.isNotEmpty)
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(
-                          value: false,
-                          label: Text(l10n.fieldbookSelectBm),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text(l10n.fieldbookEnterManually),
-                        ),
-                      ],
-                      selected: {useCustomBm},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (selection) =>
-                          setState(() => useCustomBm = selection.first),
-                    ),
-                  const SizedBox(height: 12),
-                  if (!useCustomBm && benchmarks.isNotEmpty)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DropdownButtonFormField<BenchMark>(
-                          initialValue: selectedBm,
-                          decoration: InputDecoration(
-                            labelText: l10n.fieldbookStartBmLabel,
-                          ),
-                          items: benchmarks.map((bm) {
-                            return DropdownMenuItem(
-                              value: bm,
-                              child: Text(
-                                '${bm.name} (${bm.elevation.toStringAsFixed(3)}$unit)',
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() => selectedBm = value);
-                          },
-                        ),
-                        if (selectedBm != null &&
-                            BenchMarkRecheck.warningFor(
-                                  selectedBm!,
-                                  now: DateTime.now(),
-                                ) !=
-                                null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              BenchMarkRecheck.warningFor(
-                                selectedBm!,
-                                now: DateTime.now(),
-                                l10n: l10n,
-                              )!,
-                              style: TextStyle(
-                                color: colors.err,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    )
-                  else ...[
-                    TextField(
-                      controller: bmNameController,
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldbookBmNameLabel,
-                        hintText: l10n.fieldbookBmNameHint,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: elevationController,
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldbookStartElevationLabel(unit),
-                        hintText: l10n.fieldbookStartElevationHint,
-                      ),
-                      inputFormatters: const [DecimalCommaFormatter()],
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  ReductionMethodSelector(
-                    value: reductionMethod,
-                    onChanged: (value) =>
-                        setState(() => reductionMethod = value),
-                  ),
-                  const SizedBox(height: 4),
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: Text(l10n.fieldbookSiteDetailsTitle),
-                    trailing: Text(
-                      l10n.fieldbookSiteDetailsSummary,
-                      style: TextStyle(fontSize: 12.5, color: colors.subtext),
-                    ),
-                    children: [
-                      TextField(
-                        controller: surveyorController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookSurveyorLabel,
-                        ),
-                      ),
-                      TextField(
-                        controller: checkerController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookCheckerLabel,
-                        ),
-                      ),
-                      TextField(
-                        controller: instrumentController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookInstrumentLabel,
-                        ),
-                      ),
-                      TextField(
-                        controller: weatherController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookWeatherLabel,
-                        ),
-                      ),
-                      TextField(
-                        controller: workSectionController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookWorkSectionLabel,
-                        ),
-                      ),
-                      TextField(
-                        controller: jobNumberController,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldbookJobNumberLabel,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          child: Text(l10n.coreCancel),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () async {
-                            final title = titleController.text.trim();
-                            if (title.isEmpty) return;
-
-                            double? elevation;
-                            int? bmId;
-
-                            if (!useCustomBm && selectedBm != null) {
-                              bmId = selectedBm!.id;
-                              elevation = selectedBm!.elevation;
-                            } else {
-                              elevation = double.tryParse(
-                                elevationController.text.trim(),
-                              );
-                              if (elevation == null) return;
-                            }
-
-                            final fb = FieldBook(
-                              projectId: projectId,
-                              title: title,
-                              date: DateTime.now(),
-                              startBmId: bmId,
-                              startElevation: elevation,
-                              reductionMethod: reductionMethod,
-                              surveyor: _blankToNull(surveyorController.text),
-                              checker: _blankToNull(checkerController.text),
-                              instrument: _blankToNull(
-                                instrumentController.text,
-                              ),
-                              weather: _blankToNull(weatherController.text),
-                              workSection: _blankToNull(
-                                workSectionController.text,
-                              ),
-                              jobNumber: _blankToNull(jobNumberController.text),
-                            );
-                            final id = await ref
-                                .read(fieldBookListProvider(projectId).notifier)
-                                .addFieldBook(fb);
-                            _logFieldBookCreated(
-                              ref,
-                              AnalyticsValues.blank,
-                              reductionMethod,
-                            );
-                            if (!sheetContext.mounted) return;
-                            Navigator.pop(sheetContext);
-                            if (!context.mounted) return;
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                settings: const RouteSettings(
-                                  name: AnalyticsScreens.fieldbookEdit,
-                                ),
-                                builder: (_) => FieldBookEditScreen(
-                                  fieldBook: fb.copyWith(id: id),
-                                  projectId: projectId,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Text(l10n.fieldbookCreateButton),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+  void _showCreateDialog(BuildContext context, WidgetRef ref) =>
+      showNewFieldBookSheet(context, ref, projectId: projectId);
 
   /// Inserts a field book and its rows atomically so a failure midway does
   /// not leave a half-filled field book behind.
@@ -779,6 +497,13 @@ class FieldBookListScreen extends ConsumerWidget {
     );
   }
 
+  static void _logOnboardingStep(WidgetRef ref, String step) {
+    ref.read(analyticsServiceProvider).logEvent(
+      AnalyticsEvents.onboardingStep,
+      {AnalyticsParams.step: step},
+    );
+  }
+
   static void _logFieldBookCreated(
     WidgetRef ref,
     String method,
@@ -797,11 +522,6 @@ class FieldBookListScreen extends ConsumerWidget {
   /// Backup errors carry a code; anything else is shown as-is.
   static String _backupErrorDetail(AppLocalizations l10n, Object error) =>
       error is ProjectBackupException ? error.localizedMessage(l10n) : '$error';
-
-  String? _blankToNull(String value) {
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? null : trimmed;
-  }
 }
 
 /// The picked Excel file in the import dialog (instead of the CSV text box).
@@ -849,11 +569,17 @@ class _FieldBookListContent extends StatefulWidget {
   final ValueChanged<FieldBook> onDuplicate;
   final ValueChanged<FieldBook> onDelete;
 
+  /// Empty-state actions (the FAB sheet offers the same and more).
+  final VoidCallback onCreate;
+  final VoidCallback onImport;
+
   const _FieldBookListContent({
     required this.projectId,
     required this.fieldBooks,
     required this.onDuplicate,
     required this.onDelete,
+    required this.onCreate,
+    required this.onImport,
   });
 
   @override
@@ -873,6 +599,16 @@ class _FieldBookListContentState extends State<_FieldBookListContent> {
         message: context.l10n.fieldbookEmptyMessage,
         accent: colors.orange,
         accentSoft: colors.orangeSoft,
+        primaryAction: EmptyStateAction(
+          label: context.l10n.fieldbookNewTitle,
+          icon: Icons.note_add_outlined,
+          onPressed: widget.onCreate,
+        ),
+        secondaryAction: EmptyStateAction(
+          label: context.l10n.fieldbookImportCsv,
+          icon: Icons.upload_file_outlined,
+          onPressed: widget.onImport,
+        ),
       );
     }
 
@@ -1013,4 +749,340 @@ class _FieldBookListContentState extends State<_FieldBookListContent> {
       ),
     );
   }
+}
+
+/// The "New level book" sheet; creating opens the new book in the editor.
+///
+/// [firstBookPrompt]: opened automatically right after the project was
+/// created (logs `onboarding_step` when a book is created from it).
+void showNewFieldBookSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required int projectId,
+  bool firstBookPrompt = false,
+}) {
+  final l10n = context.l10n;
+  final titleController = TextEditingController();
+  final elevationController = TextEditingController();
+  final bmNameController = TextEditingController();
+  final surveyorController = TextEditingController();
+  final checkerController = TextEditingController();
+  final instrumentController = TextEditingController();
+  final weatherController = TextEditingController();
+  final workSectionController = TextEditingController();
+  final jobNumberController = TextEditingController();
+  final benchmarksAsync = ref.read(benchmarkListProvider(projectId));
+  final allBenchmarks = benchmarksAsync.valueOrNull ?? [];
+  final benchmarks = BenchMarkRecheck.selectableForFieldBook(allBenchmarks);
+  final existingFieldBooks =
+      ref.read(fieldBookListProvider(projectId)).valueOrNull ?? const [];
+  // Used when the title is left blank, so the first book needs no typing.
+  final defaultTitle = l10n.fieldbookDefaultTitle(
+    existingFieldBooks.length + 1,
+  );
+  String? elevationError;
+  final quickStart = FieldBookQuickStart.suggest(
+    fieldBooks: existingFieldBooks,
+    benchmarks: benchmarks,
+  );
+  surveyorController.text = quickStart.surveyor ?? '';
+  checkerController.text = quickStart.checker ?? '';
+  instrumentController.text = quickStart.instrument ?? '';
+  weatherController.text = quickStart.weather ?? '';
+  workSectionController.text = quickStart.workSection ?? '';
+  jobNumberController.text = quickStart.jobNumber ?? '';
+  BenchMark? selectedBm =
+      quickStart.startBm ?? (benchmarks.isNotEmpty ? benchmarks.first : null);
+  bool useCustomBm = benchmarks.isEmpty; // default to custom if no BMs exist
+  if (quickStart.startBm != null) useCustomBm = false;
+  var reductionMethod = quickStart.reductionMethod;
+  final unit = ref.read(lengthUnitProvider).symbol;
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final colors = sheetContext.appColors;
+      return Padding(
+        // Keyboard height when it is up, otherwise the navigation-bar
+        // inset (padding drops to 0 while the keyboard covers it).
+        padding: EdgeInsets.only(
+          bottom:
+              MediaQuery.viewInsetsOf(sheetContext).bottom +
+              MediaQuery.paddingOf(sheetContext).bottom,
+        ),
+        child: StatefulBuilder(
+          builder: (sheetContext, setState) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l10n.fieldbookNewTitle,
+                    style: Theme.of(sheetContext).textTheme.titleLarge,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleController,
+                  decoration: InputDecoration(
+                    labelText: l10n.fieldbookTitleLabel,
+                    hintText: defaultTitle,
+                  ),
+                  autofocus: true,
+                ),
+                const SizedBox(height: 12),
+                // Toggle between BM selection and custom input
+                if (benchmarks.isNotEmpty)
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(l10n.fieldbookSelectBm),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(l10n.fieldbookEnterManually),
+                      ),
+                    ],
+                    selected: {useCustomBm},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) =>
+                        setState(() => useCustomBm = selection.first),
+                  ),
+                const SizedBox(height: 12),
+                if (!useCustomBm && benchmarks.isNotEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DropdownButtonFormField<BenchMark>(
+                        initialValue: selectedBm,
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldbookStartBmLabel,
+                        ),
+                        items: benchmarks.map((bm) {
+                          return DropdownMenuItem(
+                            value: bm,
+                            child: Text(
+                              '${bm.name} (${bm.elevation.toStringAsFixed(3)}$unit)',
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => selectedBm = value);
+                        },
+                      ),
+                      if (selectedBm != null &&
+                          BenchMarkRecheck.warningFor(
+                                selectedBm!,
+                                now: DateTime.now(),
+                              ) !=
+                              null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            BenchMarkRecheck.warningFor(
+                              selectedBm!,
+                              now: DateTime.now(),
+                              l10n: l10n,
+                            )!,
+                            style: TextStyle(
+                              color: colors.err,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                else ...[
+                  TextField(
+                    controller: bmNameController,
+                    decoration: InputDecoration(
+                      labelText: l10n.fieldbookBmNameLabel,
+                      hintText: l10n.fieldbookBmNameHint,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: elevationController,
+                    decoration: InputDecoration(
+                      labelText: l10n.fieldbookStartElevationLabel(unit),
+                      hintText: l10n.fieldbookStartElevationHint,
+                      errorText: elevationError,
+                    ),
+                    onChanged: (_) {
+                      if (elevationError != null) {
+                        setState(() => elevationError = null);
+                      }
+                    },
+                    inputFormatters: const [DecimalCommaFormatter()],
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                ReductionMethodSelector(
+                  value: reductionMethod,
+                  onChanged: (value) => setState(() => reductionMethod = value),
+                ),
+                const SizedBox(height: 4),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(l10n.fieldbookSiteDetailsTitle),
+                  trailing: Text(
+                    l10n.fieldbookSiteDetailsSummary,
+                    style: TextStyle(fontSize: 12.5, color: colors.subtext),
+                  ),
+                  children: [
+                    TextField(
+                      controller: surveyorController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookSurveyorLabel,
+                      ),
+                    ),
+                    TextField(
+                      controller: checkerController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookCheckerLabel,
+                      ),
+                    ),
+                    TextField(
+                      controller: instrumentController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookInstrumentLabel,
+                      ),
+                    ),
+                    TextField(
+                      controller: weatherController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookWeatherLabel,
+                      ),
+                    ),
+                    TextField(
+                      controller: workSectionController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookWorkSectionLabel,
+                      ),
+                    ),
+                    TextField(
+                      controller: jobNumberController,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldbookJobNumberLabel,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: Text(l10n.coreCancel),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () async {
+                          final typedTitle = titleController.text.trim();
+                          final title = typedTitle.isEmpty
+                              ? defaultTitle
+                              : typedTitle;
+
+                          double? elevation;
+                          int? bmId;
+
+                          if (!useCustomBm && selectedBm != null) {
+                            bmId = selectedBm!.id;
+                            elevation = selectedBm!.elevation;
+                          } else {
+                            elevation = double.tryParse(
+                              elevationController.text.trim(),
+                            );
+                            if (elevation == null) {
+                              // Say why instead of silently ignoring the tap.
+                              setState(
+                                () => elevationError =
+                                    l10n.fieldbookStartElevationRequired,
+                              );
+                              return;
+                            }
+                          }
+
+                          final fb = FieldBook(
+                            projectId: projectId,
+                            title: title,
+                            date: DateTime.now(),
+                            startBmId: bmId,
+                            startElevation: elevation,
+                            reductionMethod: reductionMethod,
+                            surveyor: _blankToNullText(surveyorController.text),
+                            checker: _blankToNullText(checkerController.text),
+                            instrument: _blankToNullText(
+                              instrumentController.text,
+                            ),
+                            weather: _blankToNullText(weatherController.text),
+                            workSection: _blankToNullText(
+                              workSectionController.text,
+                            ),
+                            jobNumber: _blankToNullText(
+                              jobNumberController.text,
+                            ),
+                          );
+                          final id = await ref
+                              .read(fieldBookListProvider(projectId).notifier)
+                              .addFieldBook(fb);
+                          if (firstBookPrompt) {
+                            ref
+                                .read(analyticsServiceProvider)
+                                .logEvent(AnalyticsEvents.onboardingStep, {
+                                  AnalyticsParams.step:
+                                      AnalyticsValues.stepFirstFieldbookCreated,
+                                });
+                          }
+                          FieldBookListScreen._logFieldBookCreated(
+                            ref,
+                            AnalyticsValues.blank,
+                            reductionMethod,
+                          );
+                          if (!sheetContext.mounted) return;
+                          Navigator.pop(sheetContext);
+                          if (!context.mounted) return;
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              settings: const RouteSettings(
+                                name: AnalyticsScreens.fieldbookEdit,
+                              ),
+                              builder: (_) => FieldBookEditScreen(
+                                fieldBook: fb.copyWith(id: id),
+                                projectId: projectId,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Text(l10n.fieldbookCreateButton),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+String? _blankToNullText(String value) {
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }

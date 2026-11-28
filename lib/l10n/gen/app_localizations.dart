@@ -1762,6 +1762,12 @@ abstract class AppLocalizations {
   /// **'C'**
   String get fieldbookCutLetter;
 
+  /// New level book: title used when the title field is left blank (also its hint). number: 1-based count of books in the site.
+  ///
+  /// In en, this message translates to:
+  /// **'Level book {number}'**
+  String fieldbookDefaultTitle(int number);
+
   /// No description provided for @fieldbookDeleteConfirm.
   ///
   /// In en, this message translates to:
@@ -1825,7 +1831,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldbookEmptyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Tap + to create a level book,\nor import existing records from CSV or Excel.'**
+  /// **'Enter the start BM and its RL, then type BS/FS: HI and RL are calculated as you go.\nYou can also import existing records from CSV or Excel.'**
   String get fieldbookEmptyMessage;
 
   /// No description provided for @fieldbookEmptyTitle.
@@ -1953,6 +1959,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New level book'**
   String get fieldbookNewTitle;
+
+  /// Editor: body of the one-time next-step hint (closing BM -> misclosure -> export).
+  ///
+  /// In en, this message translates to:
+  /// **'End on a known BM: set it with Closing RL at the top and enter its FS. The misclosure is checked below, and Export makes the PDF.'**
+  String get fieldbookNextStepHintMessage;
+
+  /// Editor: title of the one-time hint shown after the first few readings.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: close the run'**
+  String get fieldbookNextStepHintTitle;
 
   /// No description provided for @fieldbookNoDataToExport.
   ///
@@ -2104,6 +2122,18 @@ abstract class AppLocalizations {
   /// **'Unset manual TP'**
   String get fieldbookRowUnsetManualTp;
 
+  /// Editor: body of the sample guide card.
+  ///
+  /// In en, this message translates to:
+  /// **'HI/RL are calculated as you type and the misclosure is checked below. Tap Export to see the PDF. Delete the sample site anytime from the home screen.'**
+  String get fieldbookSampleGuideMessage;
+
+  /// Editor: title of the guide card shown when the sample book is opened from the first-run home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a sample level book'**
+  String get fieldbookSampleGuideTitle;
+
   /// No description provided for @fieldbookSaveStatusAutosaved.
   ///
   /// In en, this message translates to:
@@ -2193,6 +2223,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start RL ({unit}) *'**
   String fieldbookStartElevationLabel(String unit);
+
+  /// New level book: error under the start RL field when Create is tapped without a valid number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the start RL'**
+  String get fieldbookStartElevationRequired;
 
   /// No description provided for @fieldbookStartRlLabel.
   ///
@@ -2335,7 +2371,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldbookTitleLabel.
   ///
   /// In en, this message translates to:
-  /// **'Level book title *'**
+  /// **'Level book title'**
   String get fieldbookTitleLabel;
 
   /// No description provided for @fieldbookToleranceCheckTitle.

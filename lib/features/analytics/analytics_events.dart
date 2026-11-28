@@ -34,6 +34,8 @@
 /// | `rewarded_ad_failed`      | `feature`, `reason` (load_failed/timeout/show_failed/not_earned) | `RewardedUnlockFlow` |
 /// | `app_open_ad_shown`       | –                                                   | `AppOpenAdController` (cold start) |
 /// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy) | `AppOpenAdController` (not logged for Pro / no unit) |
+/// | `sample_fieldbook_opened` | –                                                   | home empty state: sample opened in the editor |
+/// | `onboarding_step`         | `step` ([AnalyticsValues] `step*`)                  | first-use flow: new project → first book sheet, empty-state CTAs, editor next-step hint, sample guide |
 ///
 /// User property: `is_pro` ("true"/"false"), set by `LvBookApp` whenever the
 /// Pro entitlement (`adsRemovedProvider`) is known.
@@ -67,6 +69,8 @@ abstract final class AnalyticsEvents {
   static const rewardedAdFailed = 'rewarded_ad_failed';
   static const appOpenAdShown = 'app_open_ad_shown';
   static const appOpenAdSkipped = 'app_open_ad_skipped';
+  static const sampleFieldbookOpened = 'sample_fieldbook_opened';
+  static const onboardingStep = 'onboarding_step';
 
   static const all = {
     fieldbookCreated,
@@ -93,6 +97,8 @@ abstract final class AnalyticsEvents {
     rewardedAdFailed,
     appOpenAdShown,
     appOpenAdSkipped,
+    sampleFieldbookOpened,
+    onboardingStep,
   };
 }
 
@@ -121,6 +127,9 @@ abstract final class AnalyticsParams {
 
   /// rewarded_ad_*: the feature the reward unlocks.
   static const feature = 'feature';
+
+  /// onboarding_step: which first-use step happened ([AnalyticsValues]).
+  static const step = 'step';
 
   /// misclosure_checked / export_success: the misclosure was distributed
   /// (Correction / Adjusted RL); bulk: in at least one exported book.
@@ -207,6 +216,25 @@ abstract final class AnalyticsValues {
   static const onboarding = 'onboarding';
   static const cooldown = 'cooldown';
   static const busy = 'busy';
+  // onboarding_step.step
+  /// New project created → its first level book sheet opened automatically.
+  static const stepFirstFieldbookPrompt = 'first_fieldbook_prompt';
+
+  /// A level book was created from that automatically opened sheet.
+  static const stepFirstFieldbookCreated = 'first_fieldbook_created';
+
+  /// Empty level book list: primary "New level book" / secondary import.
+  static const stepEmptyCreate = 'empty_create';
+  static const stepEmptyImport = 'empty_import';
+
+  /// Editor next-step hint (closing BM → Export): shown / Export / closed.
+  static const stepEditorHintShown = 'editor_hint_shown';
+  static const stepEditorHintExport = 'editor_hint_export';
+  static const stepEditorHintDismissed = 'editor_hint_dismissed';
+
+  /// Sample level book guide banner: Export tapped / closed.
+  static const stepSampleExport = 'sample_export';
+  static const stepSampleGuideDismissed = 'sample_guide_dismissed';
 
   // user property is_pro
   static const trueValue = 'true';
@@ -261,6 +289,15 @@ abstract final class AnalyticsValues {
     busy,
     trueValue,
     falseValue,
+    stepFirstFieldbookPrompt,
+    stepFirstFieldbookCreated,
+    stepEmptyCreate,
+    stepEmptyImport,
+    stepEditorHintShown,
+    stepEditorHintExport,
+    stepEditorHintDismissed,
+    stepSampleExport,
+    stepSampleGuideDismissed,
     ...AnalyticsBuckets.all,
   };
 }

@@ -97,7 +97,7 @@
   "@fieldbookRestoreBackupError": {
     "placeholders": { "error": { "type": "String" } }
   },
-  "fieldbookTitleLabel": "Level book title *",
+  "fieldbookTitleLabel": "Level book title",
   "fieldbookTitleHint": "Level book title",
   "fieldbookSelectBm": "Select BM",
   "fieldbookEnterManually": "Enter manually",
@@ -139,7 +139,7 @@
   },
   "fieldbookImportButton": "Import",
   "fieldbookEmptyTitle": "Create your first level book",
-  "fieldbookEmptyMessage": "Tap + to create a level book,\nor import existing records from CSV or Excel.",
+  "fieldbookEmptyMessage": "Enter the start BM and its RL, then type BS/FS: HI and RL are calculated as you go.\nYou can also import existing records from CSV or Excel.",
   "fieldbookSearchLabel": "Search level books",
   "fieldbookSearchHint": "Title, section, surveyor, date",
   "fieldbookBulkExportButton": "Bulk export",
@@ -275,5 +275,17 @@
   "fieldbookAdjustmentOutsideTolerance": "Outside tolerance — not distributed",
   "@fieldbookAdjustmentOutsideTolerance": {"description": "Editor summary line when distribution is on but the misclosure exceeds the tolerance."},
   "fieldbookAdjustmentNotApplied": "Check required — not distributed",
-  "@fieldbookAdjustmentNotApplied": {"description": "Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed."}
+  "@fieldbookAdjustmentNotApplied": {"description": "Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed."},
+  "fieldbookDefaultTitle": "Level book {number}",
+  "@fieldbookDefaultTitle": {"description": "New level book: title used when the title field is left blank (also its hint). number: 1-based count of books in the site.", "placeholders": {"number": {"type": "int"}}},
+  "fieldbookStartElevationRequired": "Enter the start RL",
+  "@fieldbookStartElevationRequired": {"description": "New level book: error under the start RL field when Create is tapped without a valid number."},
+  "fieldbookSampleGuideTitle": "This is a sample level book",
+  "@fieldbookSampleGuideTitle": {"description": "Editor: title of the guide card shown when the sample book is opened from the first-run home screen."},
+  "fieldbookSampleGuideMessage": "HI/RL are calculated as you type and the misclosure is checked below. Tap Export to see the PDF. Delete the sample site anytime from the home screen.",
+  "@fieldbookSampleGuideMessage": {"description": "Editor: body of the sample guide card."},
+  "fieldbookNextStepHintTitle": "Next: close the run",
+  "@fieldbookNextStepHintTitle": {"description": "Editor: title of the one-time hint shown after the first few readings."},
+  "fieldbookNextStepHintMessage": "End on a known BM: set it with Closing RL at the top and enter its FS. The misclosure is checked below, and Export makes the PDF.",
+  "@fieldbookNextStepHintMessage": {"description": "Editor: body of the one-time next-step hint (closing BM -> misclosure -> export)."}
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/fieldbook_providers.dart';
 import '../data/measurement_repository.dart';
+import '../data/onboarding_hint_repository.dart';
 import '../domain/design_level.dart';
 import '../domain/fieldbook.dart';
 import '../domain/measurement.dart';
@@ -146,10 +147,15 @@ class FieldBookEditScreen extends ConsumerStatefulWidget {
   final FieldBook fieldBook;
   final int projectId;
 
+  /// Opened from the first-run "Try sample project": shows a dismissible
+  /// card that points at the misclosure check and Export.
+  final bool showSampleGuide;
+
   const FieldBookEditScreen({
     super.key,
     required this.fieldBook,
     required this.projectId,
+    this.showSampleGuide = false,
   });
 
   @override
@@ -185,6 +191,19 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
   /// Whether the book already had a BS/FS reading when opened (or one has
   /// been saved since); drives the one-off `fieldbook_first_entry` event.
   bool _hasReadings = true;
+
+  /// The book had no readings when opened: a new user's first book, the
+  /// only case that gets the one-time next-step hint.
+  bool _startedEmpty = false;
+
+  /// Readings needed before the next-step hint appears.
+  static const _nextStepHintMinRows = 3;
+
+  /// Next-step hint: shown in this editor (it stays until closed even
+  /// though it is marked seen right away) / closed.
+  bool _nextStepHintShown = false;
+  bool _nextStepHintDismissed = false;
+  late bool _sampleGuideVisible = widget.showSampleGuide;
   late FieldBookReviewStatus _reviewStatus;
   DateTime? _reviewedAt;
 
@@ -365,6 +384,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     final measRepo = ref.read(measurementRepositoryProvider);
     final existing = await measRepo.getByFieldBookId(widget.fieldBook.id!);
     _hasReadings = existing.any((m) => m.bs != null || m.fs != null);
+    _startedEmpty = !_hasReadings;
 
     final rows = <_RowData>[];
     for (final m in existing) {
@@ -898,6 +918,7 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
                     // leaves too little height above the keyboard for the
                     // checks and the summary; they return once it closes.
                     if (!_editingReviewPanel) ...[
+                      ?_buildOnboardingNote(),
                       _buildValidationBar(_validate(tolerance)),
                       _buildSummary(closure!, tolerance.unit),
                     ],
@@ -906,6 +927,83 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
         ),
       ),
     );
+  }
+
+  void _logOnboardingStep(String step) {
+    _container.read(analyticsServiceProvider).logEvent(
+      AnalyticsEvents.onboardingStep,
+      {AnalyticsParams.step: step},
+    );
+  }
+
+  /// Sample guide or the one-time next-step hint, above the checks; hidden
+  /// while the keyboard is up so it never takes table height during entry.
+  Widget? _buildOnboardingNote() {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return null;
+    final l10n = context.l10n;
+    if (_sampleGuideVisible) {
+      return _OnboardingNote(
+        key: const ValueKey('sample-guide'),
+        icon: Icons.school_outlined,
+        title: l10n.fieldbookSampleGuideTitle,
+        message: l10n.fieldbookSampleGuideMessage,
+        actionLabel: l10n.fieldbookExportTooltip,
+        onAction: () {
+          _logOnboardingStep(AnalyticsValues.stepSampleExport);
+          _export();
+        },
+        onDismiss: () {
+          _logOnboardingStep(AnalyticsValues.stepSampleGuideDismissed);
+          setState(() => _sampleGuideVisible = false);
+        },
+      );
+    }
+    if (!_showNextStepHint()) return null;
+    return _OnboardingNote(
+      key: const ValueKey('next-step-hint'),
+      icon: Icons.flag_outlined,
+      title: l10n.fieldbookNextStepHintTitle,
+      message: l10n.fieldbookNextStepHintMessage,
+      actionLabel: l10n.fieldbookExportTooltip,
+      onAction: () {
+        _logOnboardingStep(AnalyticsValues.stepEditorHintExport);
+        setState(() => _nextStepHintDismissed = true);
+        _export();
+      },
+      onDismiss: () {
+        _logOnboardingStep(AnalyticsValues.stepEditorHintDismissed);
+        setState(() => _nextStepHintDismissed = true);
+      },
+    );
+  }
+
+  /// After the first few readings of a new user's first book, once per
+  /// install: marked seen as soon as it is shown.
+  bool _showNextStepHint() {
+    if (widget.showSampleGuide || !_startedEmpty || _nextStepHintDismissed) {
+      return false;
+    }
+    if (_nextStepHintShown) return true;
+    final pending =
+        ref.watch(editorNextStepHintPendingProvider).valueOrNull ?? false;
+    if (!pending) return false;
+    final readings = _rows.where((row) => row.hasData).length;
+    if (readings < _nextStepHintMinRows) return false;
+
+    _nextStepHintShown = true;
+    final container = _container;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _logOnboardingStep(AnalyticsValues.stepEditorHintShown);
+      try {
+        await container
+            .read(onboardingHintRepositoryProvider)
+            .markSeen(OnboardingHintRepository.editorNextStepKey);
+        container.invalidate(editorNextStepHintPendingProvider);
+      } catch (_) {
+        // Not persisted: at worst the hint shows once more.
+      }
+    });
+    return true;
   }
 
   /// Start RL input and, on the right, the closing reference button (one
@@ -2244,6 +2342,92 @@ class _FieldBookEditScreenState extends ConsumerState<FieldBookEditScreen>
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
     return '${value.year}-$month-$day';
+  }
+}
+
+/// Small dismissible guidance card in the editor (sample guide, next-step
+/// hint): one action and a close button, no modal.
+class _OnboardingNote extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+  final VoidCallback onDismiss;
+
+  const _OnboardingNote({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
+      decoration: BoxDecoration(
+        color: colors.blueSoft,
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 18, color: colors.blue),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: colors.subtext,
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onAction,
+                    icon: const Icon(Icons.ios_share, size: 16),
+                    label: Text(actionLabel),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.blue,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close, size: 18, color: colors.subtext),
+          ),
+        ],
+      ),
+    );
   }
 }
 
