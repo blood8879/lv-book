@@ -24,8 +24,10 @@
 /// | `peg_test_used`           | `action` (save/copy), `result` (pass/fail), `unit`  | peg test screen |
 /// | `pro_paywall_view`        | `source` (settings/project_banner/bulk_export/benchmark_location/profile_pdf) | settings Pro panel, bulk export lock, BM location panel |
 /// | `pro_purchase_start`      | –                                                   | `PurchaseController.buyPro` |
-/// | `pro_purchase_success`    | –                                                   | purchase stream: Pro purchased |
-/// | `pro_purchase_failed`     | `reason` (canceled/error/start_failed/product_not_ready) | `PurchaseController` |
+/// | `pro_purchase_success`    | `source` (purchase_flow/store_sync)                 | purchase stream: new Pro sale; owned-purchases sync: unacknowledged Pro (completed while the app was closed / pending payment cleared). Once per purchase ID |
+/// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, together with `pro_purchase_success` |
+/// | `pro_purchase_cancelled`  | –                                                   | purchase stream: user closed the Play payment sheet |
+/// | `pro_purchase_failed`     | `reason` (error/start_failed/product_not_ready)     | `PurchaseController` (cancel is `pro_purchase_cancelled`) |
 /// | `pro_restore`             | `result` (restored/nothing/pending/error/unavailable) | `PurchaseController.restorePurchases` |
 /// | `review_prompt_requested` | `success`                                           | `ReviewPromptCoordinator.requestReview` |
 /// | `rewarded_ad_offer`       | `feature` (profile_pdf)                             | export screen: Pro/ad choice sheet with the ad option |
@@ -40,8 +42,10 @@
 /// User property: `is_pro` ("true"/"false"), set by `LvBookApp` whenever the
 /// Pro entitlement (`adsRemovedProvider`) is known.
 ///
-/// Google Play's automatic `in_app_purchase` event is left as is; the app
-/// does not log the GA4 `purchase` ecommerce event on top of it.
+/// The app logs the GA4 `purchase` ecommerce event itself (store currency and
+/// price, `transaction_id` = Play order ID so GA4 de-duplicates). Google
+/// Play's automatic `in_app_purchase` event is a separate event; use
+/// `purchase` for revenue reports.
 library;
 
 abstract final class AnalyticsEvents {
@@ -60,6 +64,7 @@ abstract final class AnalyticsEvents {
   static const proPaywallView = 'pro_paywall_view';
   static const proPurchaseStart = 'pro_purchase_start';
   static const proPurchaseSuccess = 'pro_purchase_success';
+  static const proPurchaseCancelled = 'pro_purchase_cancelled';
   static const proPurchaseFailed = 'pro_purchase_failed';
   static const proRestore = 'pro_restore';
   static const reviewPromptRequested = 'review_prompt_requested';
@@ -88,6 +93,7 @@ abstract final class AnalyticsEvents {
     proPaywallView,
     proPurchaseStart,
     proPurchaseSuccess,
+    proPurchaseCancelled,
     proPurchaseFailed,
     proRestore,
     reviewPromptRequested,
@@ -194,8 +200,11 @@ abstract final class AnalyticsValues {
   static const sourceBulkExport = 'bulk_export';
   static const sourceBenchmarkLocation = 'benchmark_location';
 
+  // pro_purchase_success.source
+  static const sourcePurchaseFlow = 'purchase_flow';
+  static const sourceStoreSync = 'store_sync';
+
   // pro_purchase_failed.reason
-  static const canceled = 'canceled';
   static const error = 'error';
   static const startFailed = 'start_failed';
   static const productNotReady = 'product_not_ready';
@@ -272,7 +281,8 @@ abstract final class AnalyticsValues {
     sourceProjectBanner,
     sourceBulkExport,
     sourceBenchmarkLocation,
-    canceled,
+    sourcePurchaseFlow,
+    sourceStoreSync,
     error,
     startFailed,
     productNotReady,

@@ -1862,7 +1862,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get purchaseProductNotReady => 'Pro 상품 정보가 아직 준비되지 않았습니다.';
+  String get purchaseProductNotReady =>
+      'Pro 상품 정보를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
 
   @override
   String purchaseRestoreError(String error) {

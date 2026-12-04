@@ -1882,7 +1882,7 @@
       }
     }
   },
-  "purchaseProductNotReady": "Pro product info isn't ready yet.",
+  "purchaseProductNotReady": "Couldn't load Pro info. Check your connection and try again.",
   "purchaseRestoreError": "Couldn't restore purchase: {error}",
   "@purchaseRestoreError": {
     "placeholders": {

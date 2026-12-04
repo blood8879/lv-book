@@ -113,6 +113,34 @@ class PurchaseController extends ChangeNotifier {
   /// restore). A timeout counts as a failed query: nothing changes.
   final Duration ownedPurchasesTimeout;
 
+  /// Upper bound for each store availability / product details query.
+  final Duration productQueryTimeout;
+
+  /// Waits between automatic product reloads after a failed load
+  /// (exponential backoff). After the last one the controller stops retrying
+  /// on its own; tapping Buy or Restore still reloads right away.
+  final List<Duration> productRetryDelays;
+
+  static const defaultProductRetryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 16),
+    Duration(seconds: 32),
+  ];
+
+  /// In-flight product load, shared by concurrent callers.
+  Future<bool>? _productLoad;
+  Timer? _productRetryTimer;
+  int _productRetryAttempt = 0;
+  bool _productLoadFailed = false;
+  bool _entitlementSyncStarted = false;
+  final _queryTimers = <Timer>{};
+
+  /// Purchase IDs already reported as `pro_purchase_success` (this process),
+  /// so the purchase stream and the owned-purchases sync never double count.
+  final _reportedPurchaseIds = <String>{};
+
   OwnedPurchasesSource? _ownedPurchasesSource;
 
   /// Bumped whenever the purchase stream grants Pro, so an owned-purchases
@@ -138,6 +166,8 @@ class PurchaseController extends ChangeNotifier {
     this.restoreTimeout = const Duration(seconds: 30),
     this.restoreGracePeriod = const Duration(seconds: 3),
     this.ownedPurchasesTimeout = const Duration(seconds: 15),
+    this.productQueryTimeout = const Duration(seconds: 15),
+    this.productRetryDelays = defaultProductRetryDelays,
     OwnedPurchasesSource? ownedPurchasesSource,
   }) : _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
        _ownedPurchasesSource = ownedPurchasesSource;
@@ -155,7 +185,15 @@ class PurchaseController extends ChangeNotifier {
 
   ProductDetails? get proProduct => _proProduct;
   bool get storeAvailable => _storeAvailable;
+
+  /// True while the store / Pro product is being (re)loaded. The Buy button
+  /// stays disabled meanwhile.
   bool get loading => _loading;
+
+  /// The last product load did not produce a purchasable Pro product (store
+  /// unavailable, query error, product missing, timeout). The UI shows a
+  /// connection hint; Buy reloads the product before purchasing.
+  bool get productLoadFailed => !_loading && _productLoadFailed;
   bool get purchasePending => _purchasePending;
 
   /// Last purchase/restore notice; render with
@@ -183,9 +221,7 @@ class PurchaseController extends ChangeNotifier {
   Future<void> initialize() async {
     if (_subscription != null) return;
 
-    _loading = true;
     _setMessage(null);
-    _notify();
 
     if (!supportsStorePurchases) {
       _loading = false;
@@ -208,44 +244,136 @@ class PurchaseController extends ChangeNotifier {
           _notify();
         },
       );
-
-      _storeAvailable = await _inAppPurchase.isAvailable();
-      if (!_storeAvailable) {
-        _loading = false;
-        _setMessage(const PurchaseNotice(PurchaseNoticeCode.storeUnavailable));
-        _notify();
-        return;
-      }
-
-      final response = await _inAppPurchase.queryProductDetails({proProductId});
-      if (response.error != null) {
-        _setMessage(
-          PurchaseNotice(
-            PurchaseNoticeCode.productLoadError,
-            response.error!.message,
-          ),
-        );
-      } else if (response.productDetails.isEmpty) {
-        _setMessage(
-          const PurchaseNotice(
-            PurchaseNoticeCode.productNotFound,
-            proProductId,
-          ),
-        );
-      } else {
-        _proProduct = response.productDetails.first;
-      }
     } catch (error) {
       _storeAvailable = false;
+      _productLoadFailed = true;
       _setMessage(PurchaseNotice(PurchaseNoticeCode.storeInitError, '$error'));
+      _notify();
+      return;
     }
 
-    _loading = false;
+    // The first load reports why it went wrong; background retries stay
+    // silent so they never pop a message on their own.
+    final ok = await _loadProduct(reportFailure: true);
+    await _afterProductLoad(ok);
+  }
+
+  /// Loads store availability and the Pro product. Concurrent callers share
+  /// one in-flight load. Returns whether a purchasable product is ready.
+  Future<bool> _loadProduct({bool reportFailure = false}) {
+    return _productLoad ??= _runProductLoad(
+      reportFailure: reportFailure,
+    ).whenComplete(() => _productLoad = null);
+  }
+
+  Future<bool> _runProductLoad({required bool reportFailure}) async {
+    _loading = true;
     _notify();
 
-    if (_storeAvailable && _usesOwnedPurchasesQuery) {
+    PurchaseNotice? failure;
+    try {
+      _storeAvailable = await _bounded(_inAppPurchase.isAvailable());
+      if (!_storeAvailable) {
+        failure = const PurchaseNotice(PurchaseNoticeCode.storeUnavailable);
+      } else {
+        final response = await _bounded(
+          _inAppPurchase.queryProductDetails({proProductId}),
+        );
+        if (response.error != null) {
+          failure = PurchaseNotice(
+            PurchaseNoticeCode.productLoadError,
+            response.error!.message,
+          );
+        } else if (response.productDetails.isEmpty) {
+          failure = const PurchaseNotice(
+            PurchaseNoticeCode.productNotFound,
+            proProductId,
+          );
+        } else {
+          _proProduct = response.productDetails.first;
+        }
+      }
+    } on TimeoutException {
+      failure = const PurchaseNotice(
+        PurchaseNoticeCode.storeInitError,
+        'timeout',
+      );
+    } catch (error) {
+      failure = PurchaseNotice(PurchaseNoticeCode.storeInitError, '$error');
+    }
+
+    final ok = _proProduct != null;
+    _loading = false;
+    _productLoadFailed = !ok;
+    if (!ok && reportFailure && failure != null) _setMessage(failure);
+    _notify();
+    return ok;
+  }
+
+  /// Like `future.timeout(productQueryTimeout)`, but the timer is cancelled
+  /// on [dispose] so a store that never answers leaves no pending timer.
+  Future<T> _bounded<T>(Future<T> future) {
+    final completer = Completer<T>();
+    late final Timer timer;
+    timer = Timer(productQueryTimeout, () {
+      _queryTimers.remove(timer);
+      if (!completer.isCompleted) {
+        completer.completeError(TimeoutException(null, productQueryTimeout));
+      }
+    });
+    _queryTimers.add(timer);
+    future.then(
+      (value) {
+        timer.cancel();
+        _queryTimers.remove(timer);
+        if (!completer.isCompleted) completer.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        timer.cancel();
+        _queryTimers.remove(timer);
+        if (!completer.isCompleted) completer.completeError(error, stack);
+      },
+    );
+    return completer.future;
+  }
+
+  /// Runs the one-time entitlement sync once the store is reachable, and
+  /// schedules the next automatic reload while the product is missing.
+  Future<void> _afterProductLoad(bool ok) async {
+    if (_disposed) return;
+    if (ok) {
+      _productRetryTimer?.cancel();
+      _productRetryTimer = null;
+      _productRetryAttempt = 0;
+    } else {
+      _scheduleProductRetry();
+    }
+    if (_storeAvailable &&
+        _usesOwnedPurchasesQuery &&
+        !_entitlementSyncStarted) {
+      _entitlementSyncStarted = true;
       await _syncEntitlementWithStore();
     }
+  }
+
+  void _scheduleProductRetry() {
+    if (_disposed || _productRetryTimer?.isActive == true) return;
+    if (_productRetryAttempt >= productRetryDelays.length) return;
+    final delay = productRetryDelays[_productRetryAttempt++];
+    _productRetryTimer = Timer(delay, () async {
+      _productRetryTimer = null;
+      if (_disposed || _proProduct != null) return;
+      final ok = await _loadProduct();
+      await _afterProductLoad(ok);
+    });
+  }
+
+  /// Cancels the backoff timer and reloads right away (user action).
+  Future<void> _reloadProductNow() async {
+    _productRetryTimer?.cancel();
+    _productRetryTimer = null;
+    final ok = await _loadProduct();
+    await _afterProductLoad(ok);
   }
 
   /// Silently aligns the local Pro flag with what Google Play says the account
@@ -291,6 +419,10 @@ class PurchaseController extends ChangeNotifier {
       if (owned != null) {
         if (!wasRemoved) await adSettingsRepository.setAdsRemoved(true);
         if (owned.pendingCompletePurchase) {
+          // Never acknowledged: a purchase the app has not processed yet
+          // (completed while the app was closed, or a pending payment that
+          // cleared). Count it as a sale.
+          _reportPurchaseSuccess(owned, AnalyticsValues.sourceStoreSync);
           await _inAppPurchase.completePurchase(owned);
         }
         if (!wasRemoved && !_disposed) onEntitlementChanged?.call();
@@ -310,6 +442,13 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> buyPro() async {
+    if (_purchasePending || _loading) return;
+    if (_proProduct == null) {
+      // The product could not be loaded earlier (offline at startup, store
+      // hiccup): try again right now instead of failing until a restart.
+      await _reloadProductNow();
+      if (_disposed) return;
+    }
     final product = _proProduct;
     if (product == null) {
       _logPurchaseFailed(AnalyticsValues.productNotReady);
@@ -346,6 +485,10 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> restorePurchases() async {
+    if (!_storeAvailable) {
+      await _reloadProductNow();
+      if (_disposed) return;
+    }
     if (!_storeAvailable) {
       _logRestore(AnalyticsValues.unavailable);
       _setMessage(const PurchaseNotice(PurchaseNoticeCode.storeUnavailable));
@@ -437,6 +580,25 @@ class PurchaseController extends ChangeNotifier {
     {AnalyticsParams.reason: reason},
   );
 
+  /// Logs `pro_purchase_success` plus the GA4 `purchase` event (store
+  /// currency and price) once per purchase ID.
+  void _reportPurchaseSuccess(PurchaseDetails purchase, String source) {
+    final id = purchase.purchaseID;
+    if (id != null && !_reportedPurchaseIds.add(id)) return;
+    analytics.logEvent(AnalyticsEvents.proPurchaseSuccess, {
+      AnalyticsParams.source: source,
+    });
+    final product = _proProduct;
+    if (product != null) {
+      analytics.logPurchase(
+        currency: product.currencyCode,
+        value: product.rawPrice,
+        itemId: proProductId,
+        transactionId: id,
+      );
+    }
+  }
+
   void _finishRestore() {
     _restoreInProgress = false;
     _restoreTimer?.cancel();
@@ -456,10 +618,19 @@ class PurchaseController extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           if (purchase.productID == proProductId) {
-            if (purchase.status == PurchaseStatus.restored || restoring) {
-              _logRestore(AnalyticsValues.restored);
+            // A purchased, not yet acknowledged Pro is a new sale even when
+            // it arrives while a restore is running (e.g. a pending payment
+            // that just cleared).
+            final isNewSale =
+                purchase.status == PurchaseStatus.purchased &&
+                (purchase.pendingCompletePurchase || !restoring);
+            if (isNewSale) {
+              _reportPurchaseSuccess(
+                purchase,
+                AnalyticsValues.sourcePurchaseFlow,
+              );
             } else {
-              analytics.logEvent(AnalyticsEvents.proPurchaseSuccess);
+              _logRestore(AnalyticsValues.restored);
             }
             _grantEpoch++;
             await adSettingsRepository.setAdsRemoved(true);
@@ -483,7 +654,9 @@ class PurchaseController extends ChangeNotifier {
           );
           break;
         case PurchaseStatus.canceled:
-          if (!restoring) _logPurchaseFailed(AnalyticsValues.canceled);
+          if (!restoring) {
+            analytics.logEvent(AnalyticsEvents.proPurchaseCancelled);
+          }
           _purchasePending = false;
           _setMessage(const PurchaseNotice(PurchaseNoticeCode.canceled));
           break;
@@ -502,6 +675,11 @@ class PurchaseController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _restoreTimer?.cancel();
+    _productRetryTimer?.cancel();
+    for (final timer in _queryTimers) {
+      timer.cancel();
+    }
+    _queryTimers.clear();
     _subscription?.cancel();
     super.dispose();
   }

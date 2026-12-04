@@ -1992,7 +1992,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get purchaseProductNotReady => 'Pro product info isn\'t ready yet.';
+  String get purchaseProductNotReady =>
+      'Couldn\'t load Pro info. Check your connection and try again.';
 
   @override
   String purchaseRestoreError(String error) {

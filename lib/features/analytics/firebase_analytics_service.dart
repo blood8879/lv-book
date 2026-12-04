@@ -72,6 +72,30 @@ class FirebaseAnalyticsService implements AnalyticsService {
     _run((analytics) => analytics.setUserProperty(name: name, value: value));
   }
 
+  @override
+  void logPurchase({
+    required String currency,
+    required double value,
+    required String itemId,
+    String? transactionId,
+  }) {
+    if (!isValidPurchaseEvent(
+      currency: currency,
+      value: value,
+      itemId: itemId,
+    )) {
+      return;
+    }
+    _run(
+      (analytics) => analytics.logPurchase(
+        currency: currency,
+        value: value,
+        transactionId: transactionId,
+        items: [AnalyticsEventItem(itemId: itemId, price: value, quantity: 1)],
+      ),
+    );
+  }
+
   /// Firebase accepts only String / num values; booleans become "true" /
   /// "false" so they read naturally in GA reports.
   static Map<String, Object> _toFirebaseParams(Map<String, Object> params) => {

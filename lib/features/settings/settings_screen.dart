@@ -328,6 +328,18 @@ class _ProPurchasePanel extends StatelessWidget {
                 label: Text(isBusy ? l10n.coreProcessing : l10n.proBuyButton),
               ),
             ),
+            // The product could not be loaded (offline, store hiccup). Buy
+            // reloads it first, so tell the user what to check.
+            if (purchaseController.productLoadFailed) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.purchaseProductNotReady,
+                key: const Key('pro-product-load-hint'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.74),
+                ),
+              ),
+            ],
           ],
         ],
       ),

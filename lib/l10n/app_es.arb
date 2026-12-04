@@ -550,7 +550,7 @@
   "purchaseProActivatedMessage": "Lv Book Pro ya está activo.",
   "purchaseProductLoadError": "No se pudo cargar la información del producto: {error}",
   "purchaseProductNotFound": "No se encontró el producto {productId} en Play Console.",
-  "purchaseProductNotReady": "La información del producto Pro aún no está lista.",
+  "purchaseProductNotReady": "No se pudo cargar la información de Pro. Revisa tu conexión e inténtalo de nuevo.",
   "purchaseRestoreError": "No se pudo restaurar la compra: {error}",
   "purchaseStartError": "No se pudo iniciar la compra: {error}",
   "purchaseStartFailed": "No se pudo iniciar la compra.",
