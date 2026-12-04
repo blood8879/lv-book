@@ -144,6 +144,24 @@ class PurchaseController extends ChangeNotifier {
   final ReportedPurchasesStore reportedPurchasesStore;
   Set<String>? _reportedOrderIds;
 
+  /// One shared load of [reportedPurchasesStore], so concurrent claims for
+  /// the same order see the same set (only the first one wins).
+  Future<Set<String>>? _reportedLoad;
+
+  /// Per order ID: how it is reported (sale or restored, and source). Decided
+  /// once, by whichever path sees the order first; later paths reuse it.
+  final _orderDecisions = <String, _OrderDecision>{};
+
+  /// A purchase started here counts as a sale when it completes within this
+  /// window, even if the app was closed meanwhile.
+  static const purchaseStartWindow = Duration(days: 7);
+
+  /// Clock for [purchaseStartWindow] (injectable for tests).
+  final DateTime Function() clock;
+
+  PurchaseStartRecord? _startRecord;
+  bool _startRecordLoaded = false;
+
   /// Purchase tokens acknowledged (or being acknowledged) by this process, so
   /// the purchase stream and the owned-purchases sync acknowledge once.
   final _acknowledgedTokens = <String>{};
@@ -189,6 +207,7 @@ class PurchaseController extends ChangeNotifier {
     this.productRetryDelays = defaultProductRetryDelays,
     OwnedPurchasesSource? ownedPurchasesSource,
     ReportedPurchasesStore? reportedPurchasesStore,
+    this.clock = DateTime.now,
   }) : reportedPurchasesStore =
            reportedPurchasesStore ?? MemoryReportedPurchasesStore(),
        _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
@@ -452,11 +471,12 @@ class PurchaseController extends ChangeNotifier {
         if (!wasRemoved) await adSettingsRepository.setAdsRemoved(true);
         if (owned.pendingCompletePurchase) {
           // Never acknowledged: a purchase this app instance did not see
-          // complete (paid while the app was closed, a pending payment that
-          // cleared, or bought on another device). Not a sale made here, so
-          // it is reported as pro_restored, never as GA4 `purchase`.
+          // complete. A sale when the purchase flow was started on this
+          // device within [purchaseStartWindow] (completed while the app was
+          // closed); otherwise (other device, older) pro_restored.
+          final decision = await _decideFoundOrder(owned, source);
           await _acknowledge(owned);
-          await _reportRestored(owned, source);
+          await _reportOrder(owned, decision);
         }
         if (!wasRemoved && !_disposed) onEntitlementChanged?.call();
         return true;
@@ -516,6 +536,7 @@ class PurchaseController extends ChangeNotifier {
     _notify();
 
     _purchaseStartProduct = product;
+    await _saveStartRecord(product);
     final purchaseParam = PurchaseParam(productDetails: product);
     bool started;
     try {
@@ -539,7 +560,7 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> restorePurchases() async {
-    if (purchasePending || _loading) return;
+    if (purchasePending) return;
     // Mark the restore before any await so Buy stays disabled meanwhile.
     _restoreTimer?.cancel();
     _restoreInProgress = true;
@@ -547,6 +568,13 @@ class PurchaseController extends ChangeNotifier {
     _setMessage(null);
     _notify();
 
+    // A background retry may be loading the store right now: wait for it
+    // (the tile already shows progress) instead of ignoring the tap.
+    final inFlight = _productLoad;
+    if (inFlight != null) {
+      await inFlight;
+      if (_disposed || !_restoreInProgress) return;
+    }
     if (!_storeAvailable) {
       await _reloadProductNow();
       if (_disposed || !_restoreInProgress) return;
@@ -652,11 +680,12 @@ class PurchaseController extends ChangeNotifier {
 
   /// Claims [purchase]'s order ID for reporting. False when it was already
   /// reported (this or an earlier launch). Purchases without an order ID
-  /// (pending ones have '') are always reported.
+  /// are always reported.
   Future<bool> _claimOrderId(PurchaseDetails purchase) async {
     final id = purchase.purchaseID;
     if (id == null || id.isEmpty) return true;
-    final ids = _reportedOrderIds ??= await _loadReportedOrderIds();
+    final ids = _reportedOrderIds ??= await (_reportedLoad ??=
+        _loadReportedOrderIds());
     if (!ids.add(id)) return false;
     try {
       await reportedPurchasesStore.add(id);
@@ -674,41 +703,118 @@ class PurchaseController extends ChangeNotifier {
     }
   }
 
-  /// A new sale made on this device (purchase stream after Buy): logs
-  /// `pro_purchase_success` and the GA4 `purchase` event once per order ID.
-  /// The value is the price the purchase flow was started with.
-  Future<void> _reportPurchaseSuccess(PurchaseDetails purchase) async {
+  /// Records the first classification of an order ID and returns the one
+  /// that wins (an earlier path's decision is kept). Synchronous, so two
+  /// paths racing for the same order always agree.
+  _OrderDecision _decide(PurchaseDetails purchase, _OrderDecision proposed) {
+    final id = purchase.purchaseID;
+    if (id == null || id.isEmpty) return proposed;
+    return _orderDecisions.putIfAbsent(id, () => proposed);
+  }
+
+  /// Classifies an unacknowledged Pro found by the sync / Restore.
+  Future<_OrderDecision> _decideFoundOrder(
+    PurchaseDetails purchase,
+    String source,
+  ) async {
+    final start = await _loadStartRecord();
+    final madeHere =
+        start != null &&
+        start.productId == purchase.productID &&
+        _withinStartWindow(start, purchase);
+    return _decide(
+      purchase,
+      madeHere ? _OrderDecision.sale(source) : _OrderDecision.restored(source),
+    );
+  }
+
+  bool _withinStartWindow(PurchaseStartRecord start, PurchaseDetails p) {
+    final millis = int.tryParse(p.transactionDate ?? '');
+    final completedAt = millis != null
+        ? DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+        : clock().toUtc();
+    final elapsed = completedAt.difference(start.startedAt.toUtc());
+    // Small negative slack for clock differences between device and Play.
+    return elapsed >= const Duration(minutes: -5) &&
+        elapsed <= purchaseStartWindow;
+  }
+
+  /// Logs the order once per order ID, as decided: a sale
+  /// (`pro_purchase_success{source}` + GA4 `purchase`) or `pro_restored`.
+  Future<void> _reportOrder(
+    PurchaseDetails purchase,
+    _OrderDecision decision,
+  ) async {
     if (!await _claimOrderId(purchase)) return;
+    if (!decision.isSale) {
+      analytics.logEvent(AnalyticsEvents.proRestored, {
+        AnalyticsParams.source: decision.source,
+      });
+      return;
+    }
     analytics.logEvent(AnalyticsEvents.proPurchaseSuccess, {
-      AnalyticsParams.source: AnalyticsValues.sourcePurchaseFlow,
+      AnalyticsParams.source: decision.source,
     });
+    final start = await _loadStartRecord();
+    await _clearStartRecord();
     final id = purchase.purchaseID;
     // No order ID (e.g. promo code redemption): not revenue, no `purchase`.
     if (id == null || id.isEmpty) return;
-    final product = _purchaseStartProduct ?? _proProduct;
-    if (product != null) {
-      _logPurchase(id, product);
+    final startProduct = _purchaseStartProduct;
+    if (startProduct != null) {
+      _logPurchase(id, startProduct.currencyCode, startProduct.rawPrice);
+    } else if (start != null) {
+      _logPurchase(id, start.currency, start.price);
+    } else if (_proProduct != null) {
+      _logPurchase(id, _proProduct!.currencyCode, _proProduct!.rawPrice);
     } else {
       _deferredPurchaseLogs.add(purchase);
     }
   }
 
-  /// Pro found by the owned-purchases sync or Restore that this app instance
-  /// did not see being paid: `pro_restored{source}`, once per order ID.
-  Future<void> _reportRestored(PurchaseDetails purchase, String source) async {
-    if (!await _claimOrderId(purchase)) return;
-    analytics.logEvent(AnalyticsEvents.proRestored, {
-      AnalyticsParams.source: source,
-    });
-  }
-
-  void _logPurchase(String orderId, ProductDetails product) {
+  void _logPurchase(String orderId, String currency, double value) {
     analytics.logPurchase(
-      currency: product.currencyCode,
-      value: product.rawPrice,
+      currency: currency,
+      value: value,
       itemId: proProductId,
       transactionId: orderId,
     );
+  }
+
+  Future<PurchaseStartRecord?> _loadStartRecord() async {
+    if (_startRecordLoaded) return _startRecord;
+    try {
+      final loaded = await reportedPurchasesStore.loadStart();
+      if (!_startRecordLoaded) _startRecord = loaded;
+    } catch (_) {
+      // Treated as "no purchase started here".
+    }
+    _startRecordLoaded = true;
+    return _startRecord;
+  }
+
+  Future<void> _saveStartRecord(ProductDetails product) async {
+    final record = PurchaseStartRecord(
+      productId: product.id,
+      startedAt: clock().toUtc(),
+      price: product.rawPrice,
+      currency: product.currencyCode,
+    );
+    _startRecord = record;
+    _startRecordLoaded = true;
+    try {
+      await reportedPurchasesStore.saveStart(record);
+    } catch (error) {
+      debugPrint('Could not persist purchase start: $error');
+    }
+  }
+
+  Future<void> _clearStartRecord() async {
+    _startRecord = null;
+    _startRecordLoaded = true;
+    try {
+      await reportedPurchasesStore.clearStart();
+    } catch (_) {}
   }
 
   void _flushDeferredPurchaseLogs() {
@@ -717,7 +823,11 @@ class PurchaseController extends ChangeNotifier {
     final pending = List.of(_deferredPurchaseLogs);
     _deferredPurchaseLogs.clear();
     for (final purchase in pending) {
-      _logPurchase(purchase.purchaseID!, product);
+      _logPurchase(
+        purchase.purchaseID!,
+        product.currencyCode,
+        product.rawPrice,
+      );
     }
   }
 
@@ -725,6 +835,9 @@ class PurchaseController extends ChangeNotifier {
   /// when the stream and the owned-purchases sync deliver separate objects
   /// for the same order. A failed acknowledge can be retried.
   Future<void> _acknowledge(PurchaseDetails purchase) async {
+    // Play cannot acknowledge a pending purchase; acknowledging (and marking
+    // the token) here would skip the real acknowledge once it is purchased.
+    if (purchase.status == PurchaseStatus.pending) return;
     final token = purchase.verificationData.serverVerificationData;
     final key = token.isNotEmpty ? token : (purchase.purchaseID ?? '');
     if (key.isNotEmpty && !_acknowledgedTokens.add(key)) return;
@@ -747,6 +860,7 @@ class PurchaseController extends ChangeNotifier {
     for (final purchase in purchases) {
       final restoring = _restoreInProgress;
       PurchaseDetails? saleToReport;
+      _OrderDecision? saleDecision;
       if (purchase.status != PurchaseStatus.pending) _finishRestore();
       switch (purchase.status) {
         case PurchaseStatus.pending:
@@ -764,6 +878,12 @@ class PurchaseController extends ChangeNotifier {
                 (purchase.pendingCompletePurchase || !restoring);
             if (isNewSale) {
               saleToReport = purchase;
+              // Decided before the acknowledge round trip, so a Restore or
+              // sync racing for the same order reports it as this sale.
+              saleDecision = _decide(
+                purchase,
+                const _OrderDecision.sale(AnalyticsValues.sourcePurchaseFlow),
+              );
             } else {
               _logRestore(AnalyticsValues.restored);
             }
@@ -797,12 +917,15 @@ class PurchaseController extends ChangeNotifier {
           break;
       }
 
-      if (purchase.pendingCompletePurchase) {
+      if (purchase.pendingCompletePurchase &&
+          purchase.status != PurchaseStatus.pending) {
         await _acknowledge(purchase);
       }
       // Reported only after the acknowledge, so a crash in between leaves
       // the order unacknowledged and unreported (the next sync handles it).
-      if (saleToReport != null) await _reportPurchaseSuccess(saleToReport);
+      if (saleToReport != null) {
+        await _reportOrder(saleToReport, saleDecision!);
+      }
     }
 
     if (entitlementChanged) onEntitlementChanged?.call();
@@ -821,4 +944,15 @@ class PurchaseController extends ChangeNotifier {
     _subscription?.cancel();
     super.dispose();
   }
+}
+
+/// How an order is reported: a sale made on this device (`pro_purchase_success`
+/// + GA4 `purchase`) or a found purchase (`pro_restored`), with its source.
+@immutable
+class _OrderDecision {
+  final bool isSale;
+  final String source;
+
+  const _OrderDecision.sale(this.source) : isSale = true;
+  const _OrderDecision.restored(this.source) : isSale = false;
 }
