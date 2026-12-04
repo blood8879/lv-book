@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:lv_book/features/ads/ad_providers.dart';
 import 'package:lv_book/features/ads/ad_settings_repository.dart';
 import 'package:lv_book/features/analytics/analytics_events.dart';
@@ -43,8 +44,13 @@ void main() {
     Duration queryTimeout = const Duration(seconds: 5),
     ReportedPurchasesStore? reported,
     DateTime Function()? clock,
+    List<Duration> ackRetryDelays = const [
+      Duration(milliseconds: 10),
+      Duration(milliseconds: 20),
+    ],
   }) {
     return PurchaseController(
+      acknowledgeRetryDelays: ackRetryDelays,
       clock: clock ?? DateTime.now,
       reportedPurchasesStore: reported,
       adSettingsRepository: repository,
@@ -808,6 +814,120 @@ void main() {
       controller.dispose();
     });
 
+    // An acknowledge error comes back as a BillingResult, not an exception.
+    test('acknowledge error response is retried in the same run', () async {
+      final controller = build();
+      await controller.initialize();
+      store.ackResponses.addAll([
+        BillingResponse.serviceUnavailable,
+        BillingResponse.error,
+      ]);
+      store.emit([
+        _pro(
+          PurchaseStatus.purchased,
+          id: 'GPA.40',
+          token: 'tok-40',
+          pendingComplete: true,
+        ),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.completed, hasLength(1));
+
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(store.completed, hasLength(3), reason: 'two retries, then OK');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(store.completed, hasLength(3), reason: 'no retry after OK');
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(1));
+      controller.dispose();
+    });
+
+    test(
+      'after the last acknowledge retry a Restore acknowledges again',
+      () async {
+        final controller = build(
+          ackRetryDelays: const [Duration(milliseconds: 10)],
+        );
+        await controller.initialize();
+        store.ackResponses.addAll([
+          BillingResponse.serviceUnavailable,
+          BillingResponse.serviceUnavailable,
+        ]);
+        final sale = _pro(
+          PurchaseStatus.purchased,
+          id: 'GPA.41',
+          token: 'tok-41',
+          pendingComplete: true,
+        );
+        store.emit([sale]);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(store.completed, hasLength(2), reason: 'first try + 1 retry');
+
+        owned.purchases = [sale];
+        await controller.restorePurchases();
+        expect(store.completed, hasLength(3), reason: 'token released');
+        expect(
+          analytics.named(AnalyticsEvents.proPurchaseSuccess),
+          hasLength(1),
+        );
+        expect(analytics.named(AnalyticsEvents.proRestored), isEmpty);
+        controller.dispose();
+      },
+    );
+
+    test('dispose cancels pending acknowledge retries', () async {
+      final controller = build();
+      await controller.initialize();
+      store.ackResponses.add(BillingResponse.error);
+      store.emit([
+        _pro(
+          PurchaseStatus.purchased,
+          id: 'GPA.42',
+          token: 'tok-42',
+          pendingComplete: true,
+        ),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      controller.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(store.completed, hasLength(1));
+    });
+
+    test('a cancelled purchase clears the start record, so a Pro bought '
+        'elsewhere is pro_restored', () async {
+      final reported = MemoryReportedPurchasesStore();
+      final controller = build(reported: reported);
+      await controller.initialize();
+      await controller.buyPro();
+      expect(reported.start, isNotNull);
+
+      store.emit([_pro(PurchaseStatus.canceled)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(reported.start, isNull);
+
+      owned.purchases = [
+        _pro(PurchaseStatus.purchased, id: 'GPA.43', pendingComplete: true),
+      ];
+      await controller.restorePurchases();
+      expect(analytics.named(AnalyticsEvents.proRestored).single.params, {
+        AnalyticsParams.source: AnalyticsValues.sourceRestore,
+      });
+      expect(analytics.purchases, isEmpty);
+      controller.dispose();
+    });
+
+    test('a PENDING update keeps the start record', () async {
+      final reported = MemoryReportedPurchasesStore();
+      final controller = build(reported: reported);
+      await controller.initialize();
+      await controller.buyPro();
+      store.emit([
+        _pro(PurchaseStatus.pending, id: '', token: 't', pendingComplete: true),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(reported.start, isNotNull);
+      controller.dispose();
+    });
+
     test('N7 the start record round-trips through JSON', () {
       final record = PurchaseStartRecord(
         productId: 'lv_book_pro',
@@ -979,12 +1099,23 @@ class _FakeStore implements InAppPurchase {
   /// When set, acknowledges wait for it (a slow acknowledge round trip).
   Completer<void>? completeGate;
 
+  /// Responses for the next acknowledges (like Android's BillingResult);
+  /// OK once empty.
+  final ackResponses = <BillingResponse>[];
+
   @override
-  Future<void> completePurchase(PurchaseDetails purchase) async {
+  Future<void> completePurchase(PurchaseDetails purchase) =>
+      _complete(purchase);
+
+  Future<BillingResultWrapper> _complete(PurchaseDetails purchase) async {
     onComplete?.call(purchase);
     completed.add(purchase);
     final gate = completeGate;
     if (gate != null) await gate.future;
+    final code = ackResponses.isEmpty
+        ? BillingResponse.ok
+        : ackResponses.removeAt(0);
+    return BillingResultWrapper(responseCode: code);
   }
 
   @override

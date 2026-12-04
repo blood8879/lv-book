@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart'
+    show BillingResponse, BillingResultWrapper;
 
 import '../../l10n/l10n.dart';
 import '../ads/ad_settings_repository.dart';
@@ -162,6 +164,22 @@ class PurchaseController extends ChangeNotifier {
   PurchaseStartRecord? _startRecord;
   bool _startRecordLoaded = false;
 
+  /// Waits between acknowledge retries within this run when Play answers an
+  /// acknowledge with an error (Play refunds purchases that stay
+  /// unacknowledged for 3 days). After the last one the token is released so
+  /// a later Restore / next launch sync acknowledges it.
+  final List<Duration> acknowledgeRetryDelays;
+
+  static const defaultAcknowledgeRetryDelays = [
+    Duration(seconds: 5),
+    Duration(seconds: 30),
+    Duration(minutes: 2),
+    Duration(minutes: 10),
+    Duration(minutes: 30),
+  ];
+
+  final _acknowledgeRetryTimers = <Timer>{};
+
   /// Purchase tokens acknowledged (or being acknowledged) by this process, so
   /// the purchase stream and the owned-purchases sync acknowledge once.
   final _acknowledgedTokens = <String>{};
@@ -208,6 +226,7 @@ class PurchaseController extends ChangeNotifier {
     OwnedPurchasesSource? ownedPurchasesSource,
     ReportedPurchasesStore? reportedPurchasesStore,
     this.clock = DateTime.now,
+    this.acknowledgeRetryDelays = defaultAcknowledgeRetryDelays,
   }) : reportedPurchasesStore =
            reportedPurchasesStore ?? MemoryReportedPurchasesStore(),
        _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
@@ -838,15 +857,54 @@ class PurchaseController extends ChangeNotifier {
     // Play cannot acknowledge a pending purchase; acknowledging (and marking
     // the token) here would skip the real acknowledge once it is purchased.
     if (purchase.status == PurchaseStatus.pending) return;
-    final token = purchase.verificationData.serverVerificationData;
-    final key = token.isNotEmpty ? token : (purchase.purchaseID ?? '');
+    final key = _acknowledgeKey(purchase);
     if (key.isNotEmpty && !_acknowledgedTokens.add(key)) return;
+    await _attemptAcknowledge(purchase, key, 0);
+  }
+
+  String _acknowledgeKey(PurchaseDetails purchase) {
+    final token = purchase.verificationData.serverVerificationData;
+    return token.isNotEmpty ? token : (purchase.purchaseID ?? '');
+  }
+
+  /// One acknowledge call. Android reports failures as a [BillingResultWrapper]
+  /// (not an exception), so both are treated as failures and retried with
+  /// [acknowledgeRetryDelays] while this process runs.
+  Future<void> _attemptAcknowledge(
+    PurchaseDetails purchase,
+    String key,
+    int attempt,
+  ) async {
+    bool ok;
     try {
-      await _inAppPurchase.completePurchase(purchase);
+      // `InAppPurchase.completePurchase` returns the platform's future as is:
+      // a Future<BillingResultWrapper> on Android.
+      final Future<Object?> call = _inAppPurchase.completePurchase(purchase);
+      final result = await call;
+      if (result is BillingResultWrapper &&
+          result.responseCode != BillingResponse.ok) {
+        ok = false;
+        debugPrint('Acknowledge failed: ${result.responseCode}');
+      } else {
+        ok = true;
+      }
     } catch (error) {
-      if (key.isNotEmpty) _acknowledgedTokens.remove(key);
+      ok = false;
       debugPrint('Acknowledge failed: $error');
     }
+    if (ok || _disposed) return;
+    if (attempt >= acknowledgeRetryDelays.length) {
+      // Give up for this run; a Restore or the next launch's sync retries.
+      if (key.isNotEmpty) _acknowledgedTokens.remove(key);
+      return;
+    }
+    late final Timer timer;
+    timer = Timer(acknowledgeRetryDelays[attempt], () {
+      _acknowledgeRetryTimers.remove(timer);
+      if (_disposed) return;
+      unawaited(_attemptAcknowledge(purchase, key, attempt + 1));
+    });
+    _acknowledgeRetryTimers.add(timer);
   }
 
   void _finishRestore() {
@@ -911,6 +969,9 @@ class PurchaseController extends ChangeNotifier {
         case PurchaseStatus.canceled:
           if (!restoring) {
             analytics.logEvent(AnalyticsEvents.proPurchaseCancelled);
+            // The purchase started here was abandoned: a Pro found later
+            // (e.g. bought on another device) must not count as a sale here.
+            unawaited(_clearStartRecord());
           }
           _purchasePending = false;
           _setMessage(const PurchaseNotice(PurchaseNoticeCode.canceled));
@@ -937,6 +998,10 @@ class PurchaseController extends ChangeNotifier {
     _disposed = true;
     _restoreTimer?.cancel();
     _productRetryTimer?.cancel();
+    for (final timer in _acknowledgeRetryTimers) {
+      timer.cancel();
+    }
+    _acknowledgeRetryTimers.clear();
     for (final timer in _queryTimers) {
       timer.cancel();
     }
