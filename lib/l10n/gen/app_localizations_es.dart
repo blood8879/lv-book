@@ -2008,7 +2008,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get purchaseProductNotReady =>
-      'La información del producto Pro aún no está lista.';
+      'No se pudo cargar la información de Pro. Revisa tu conexión e inténtalo de nuevo.';
 
   @override
   String purchaseRestoreError(String error) {

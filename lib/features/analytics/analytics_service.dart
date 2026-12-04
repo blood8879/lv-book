@@ -20,7 +20,32 @@ abstract class AnalyticsService {
 
   /// Sets a user property such as `is_pro`; null clears it.
   void setUserProperty(String name, String? value);
+
+  /// Logs the GA4 `purchase` ecommerce event for one in-app product.
+  /// [currency] is the store's ISO 4217 code, [value] the store price,
+  /// [itemId] the product ID and [transactionId] the store order ID (GA4
+  /// de-duplicates on it). Invalid input is dropped (see
+  /// [isValidPurchaseEvent]).
+  void logPurchase({
+    required String currency,
+    required double value,
+    required String itemId,
+    String? transactionId,
+  });
 }
+
+/// Whether a `purchase` event carries only store data: a 3-letter currency
+/// code, a finite non-negative value and a product ID made of lowercase
+/// letters, digits, `_` or `.`.
+bool isValidPurchaseEvent({
+  required String currency,
+  required double value,
+  required String itemId,
+}) =>
+    RegExp(r'^[A-Z]{3}$').hasMatch(currency) &&
+    value.isFinite &&
+    value >= 0 &&
+    RegExp(r'^[a-z0-9_.]{1,100}$').hasMatch(itemId);
 
 /// Analytics is wired up on Android only (there is no iOS Firebase config).
 bool get isAnalyticsSupportedPlatform =>
@@ -41,4 +66,12 @@ class NoopAnalyticsService implements AnalyticsService {
 
   @override
   void setUserProperty(String name, String? value) {}
+
+  @override
+  void logPurchase({
+    required String currency,
+    required double value,
+    required String itemId,
+    String? transactionId,
+  }) {}
 }

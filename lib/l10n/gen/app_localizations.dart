@@ -3403,7 +3403,7 @@ abstract class AppLocalizations {
   /// No description provided for @purchaseProductNotReady.
   ///
   /// In en, this message translates to:
-  /// **'Pro product info isn\'t ready yet.'**
+  /// **'Couldn\'t load Pro info. Check your connection and try again.'**
   String get purchaseProductNotReady;
 
   /// No description provided for @purchaseRestoreError.

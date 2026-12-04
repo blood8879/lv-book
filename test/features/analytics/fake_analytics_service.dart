@@ -3,6 +3,12 @@ import 'package:lv_book/features/analytics/analytics_events.dart';
 import 'package:lv_book/features/analytics/analytics_service.dart';
 
 typedef LoggedEvent = ({String name, Map<String, Object?> params});
+typedef LoggedPurchase = ({
+  String currency,
+  double value,
+  String itemId,
+  String? transactionId,
+});
 
 /// Records analytics calls and fails the test as soon as a call could leak
 /// user content: unknown event names, or parameter values that are not
@@ -12,6 +18,7 @@ class FakeAnalyticsService implements AnalyticsService {
   final screens = <String>[];
   final collection = <bool>[];
   final userProperties = <String, String?>{};
+  final purchases = <LoggedPurchase>[];
 
   List<LoggedEvent> named(String name) =>
       events.where((event) => event.name == name).toList();
@@ -37,6 +44,26 @@ class FakeAnalyticsService implements AnalyticsService {
   void setUserProperty(String name, String? value) {
     if (value != null) expect(AnalyticsValues.all, contains(value));
     userProperties[name] = value;
+  }
+
+  @override
+  void logPurchase({
+    required String currency,
+    required double value,
+    required String itemId,
+    String? transactionId,
+  }) {
+    expect(
+      isValidPurchaseEvent(currency: currency, value: value, itemId: itemId),
+      isTrue,
+      reason: 'purchase $currency $value $itemId',
+    );
+    purchases.add((
+      currency: currency,
+      value: value,
+      itemId: itemId,
+      transactionId: transactionId,
+    ));
   }
 }
 

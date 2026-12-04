@@ -84,7 +84,7 @@
   "purchaseProductLoadError": "No se pudo cargar la información del producto: {error}",
   "purchaseProductNotFound": "No se encontró el producto {productId} en Play Console.",
   "purchaseStoreInitError": "No se pudieron iniciar las compras en la tienda: {error}",
-  "purchaseProductNotReady": "La información del producto Pro aún no está lista.",
+  "purchaseProductNotReady": "No se pudo cargar la información de Pro. Revisa tu conexión e inténtalo de nuevo.",
   "purchaseStartError": "No se pudo iniciar la compra: {error}",
   "purchaseStartFailed": "No se pudo iniciar la compra.",
   "purchaseRestoreError": "No se pudo restaurar la compra: {error}",

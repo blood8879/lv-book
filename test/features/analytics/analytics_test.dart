@@ -242,22 +242,34 @@ void main() {
       await controller.buyPro();
       expect(analytics.named(AnalyticsEvents.proPurchaseStart), hasLength(1));
 
-      store.emit([_pro(PurchaseStatus.purchased)]);
+      store.emit([_pro(PurchaseStatus.purchased, id: 'GPA.1')]);
       await _settle();
-      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(1));
+      expect(
+        analytics.named(AnalyticsEvents.proPurchaseSuccess).single.params,
+        {AnalyticsParams.source: AnalyticsValues.sourcePurchaseFlow},
+      );
+      expect(analytics.purchases.single.currency, 'USD');
+      expect(analytics.purchases.single.value, 4.99);
+      expect(
+        analytics.purchases.single.itemId,
+        PurchaseController.proProductId,
+      );
       expect(analytics.named(AnalyticsEvents.proRestore), isEmpty);
       controller.dispose();
     });
 
-    test('a canceled purchase is reported as failed (canceled)', () async {
+    test('a canceled purchase is reported as cancelled, not failed', () async {
       final (controller, store, analytics) = await start();
       await controller.buyPro();
       store.emit([_pro(PurchaseStatus.canceled)]);
       await _settle();
-      expect(analytics.named(AnalyticsEvents.proPurchaseFailed).single.params, {
-        AnalyticsParams.reason: AnalyticsValues.canceled,
-      });
+      expect(
+        analytics.named(AnalyticsEvents.proPurchaseCancelled),
+        hasLength(1),
+      );
+      expect(analytics.named(AnalyticsEvents.proPurchaseFailed), isEmpty);
       expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), isEmpty);
+      expect(analytics.purchases, isEmpty);
       controller.dispose();
     });
 
@@ -445,7 +457,8 @@ PurchaseController _fakePurchaseController(Ref ref) {
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
-PurchaseDetails _pro(PurchaseStatus status) => PurchaseDetails(
+PurchaseDetails _pro(PurchaseStatus status, {String? id}) => PurchaseDetails(
+  purchaseID: id,
   productID: PurchaseController.proProductId,
   verificationData: PurchaseVerificationData(
     localVerificationData: '',

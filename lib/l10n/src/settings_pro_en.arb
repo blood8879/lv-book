@@ -187,7 +187,7 @@
       }
     }
   },
-  "purchaseProductNotReady": "Pro product info isn't ready yet.",
+  "purchaseProductNotReady": "Couldn't load Pro info. Check your connection and try again.",
   "purchaseStartError": "Couldn't start the purchase: {error}",
   "@purchaseStartError": {
     "placeholders": {
