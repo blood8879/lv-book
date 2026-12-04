@@ -17,6 +17,7 @@ final purchaseControllerProvider = ChangeNotifierProvider<PurchaseController>((
     adSettingsRepository: ref.watch(adSettingsRepositoryProvider),
     onEntitlementChanged: () => ref.invalidate(adsRemovedProvider),
     analytics: ref.watch(analyticsServiceProvider),
+    reportedPurchasesStore: DatabaseReportedPurchasesStore(),
   );
   controller.initialize();
   return controller;

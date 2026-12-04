@@ -242,7 +242,7 @@ void main() {
       await controller.buyPro();
       expect(analytics.named(AnalyticsEvents.proPurchaseStart), hasLength(1));
 
-      store.emit([_pro(PurchaseStatus.purchased)]);
+      store.emit([_pro(PurchaseStatus.purchased, id: 'GPA.1')]);
       await _settle();
       expect(
         analytics.named(AnalyticsEvents.proPurchaseSuccess).single.params,
@@ -457,7 +457,8 @@ PurchaseController _fakePurchaseController(Ref ref) {
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
-PurchaseDetails _pro(PurchaseStatus status) => PurchaseDetails(
+PurchaseDetails _pro(PurchaseStatus status, {String? id}) => PurchaseDetails(
+  purchaseID: id,
   productID: PurchaseController.proProductId,
   verificationData: PurchaseVerificationData(
     localVerificationData: '',

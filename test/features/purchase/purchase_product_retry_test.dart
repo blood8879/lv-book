@@ -41,8 +41,10 @@ void main() {
       Duration(milliseconds: 20),
     ],
     Duration queryTimeout = const Duration(seconds: 5),
+    ReportedPurchasesStore? reported,
   }) {
     return PurchaseController(
+      reportedPurchasesStore: reported,
       adSettingsRepository: repository,
       inAppPurchase: store,
       analytics: analytics,
@@ -207,22 +209,20 @@ void main() {
       return controller;
     }
 
-    test('unacknowledged Pro found by the startup sync is a sale', () async {
+    test('unacknowledged Pro found by the startup sync is pro_restored, '
+        'not a GA4 purchase', () async {
       owned.purchases = [
         _pro(PurchaseStatus.purchased, id: 'GPA.7', pendingComplete: true),
       ];
       final controller = await ready();
 
       expect(repository.adsRemoved, isTrue);
-      expect(
-        analytics.named(AnalyticsEvents.proPurchaseSuccess).single.params,
-        {AnalyticsParams.source: AnalyticsValues.sourceStoreSync},
-      );
-      final purchase = analytics.purchases.single;
-      expect(purchase.currency, 'KRW');
-      expect(purchase.value, 4900);
-      expect(purchase.itemId, PurchaseController.proProductId);
-      expect(purchase.transactionId, 'GPA.7');
+      expect(analytics.named(AnalyticsEvents.proRestored).single.params, {
+        AnalyticsParams.source: AnalyticsValues.sourceStoreSync,
+      });
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), isEmpty);
+      expect(analytics.purchases, isEmpty);
+      expect(store.completed, hasLength(1));
       controller.dispose();
     });
 
@@ -256,6 +256,8 @@ void main() {
           hasLength(1),
         );
         expect(analytics.purchases, hasLength(1));
+        expect(analytics.named(AnalyticsEvents.proRestored), isEmpty);
+        expect(store.completed, hasLength(1), reason: 'acknowledged once');
         controller.dispose();
       },
     );
@@ -326,6 +328,277 @@ void main() {
     });
   });
 
+  group('cross-check fixes (PR #1 review)', () {
+    // B1: Buy must not start twice while the first entitlement sync of a
+    // reload (offline at startup) is still running.
+    test('B1 second Buy / Restore during the first sync is ignored', () async {
+      store.available = false;
+      final controller = build(retryDelays: const []);
+      await controller.initialize();
+
+      store.available = true;
+      final gate = owned.gate = Completer<void>();
+      final first = controller.buyPro();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(controller.loading, isFalse, reason: 'product already loaded');
+      expect(controller.purchasePending, isTrue, reason: 'buttons disabled');
+
+      await controller.buyPro();
+      await controller.restorePurchases();
+      gate.complete();
+      await first;
+
+      expect(store.buyCalls, 1);
+      expect(analytics.named(AnalyticsEvents.proPurchaseStart), hasLength(1));
+      expect(analytics.named(AnalyticsEvents.proRestore), isEmpty);
+      controller.dispose();
+    });
+
+    test('B1 Restore in progress blocks Buy', () async {
+      final controller = build();
+      await controller.initialize();
+      final gate = owned.gate = Completer<void>();
+      final restore = controller.restorePurchases();
+      await Future<void>.delayed(Duration.zero);
+
+      await controller.buyPro();
+      gate.complete();
+      await restore;
+
+      expect(store.buyCalls, 0);
+      controller.dispose();
+    });
+
+    // R2: the reload's first sync finds Pro already owned -> no Play sheet.
+    test('R2 Buy does not open Play when the sync found Pro', () async {
+      store.available = false;
+      final controller = build(retryDelays: const []);
+      await controller.initialize();
+
+      store.available = true;
+      owned.purchases = [_pro(PurchaseStatus.purchased, id: 'GPA.2')];
+      await controller.buyPro();
+
+      expect(repository.adsRemoved, isTrue);
+      expect(store.buyCalls, 0);
+      expect(controller.notice?.code, PurchaseNoticeCode.proActivated);
+      expect(analytics.named(AnalyticsEvents.proPurchaseStart), isEmpty);
+      expect(analytics.named(AnalyticsEvents.proPurchaseFailed), isEmpty);
+      expect(controller.purchasePending, isFalse);
+      controller.dispose();
+    });
+
+    // B2 (decision 3f): purchases found by sync are pro_restored, so the
+    // missing-price path can no longer drop a GA4 purchase.
+    test('B2 sync while the product is missing: pro_restored only, '
+        'no GA4 purchase later either', () async {
+      store.productError = true;
+      owned.purchases = [
+        _pro(PurchaseStatus.purchased, id: 'GPA.5', pendingComplete: true),
+      ];
+      final controller = build();
+      await controller.initialize();
+      store.productError = false;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(controller.proProduct, isNotNull);
+      expect(analytics.named(AnalyticsEvents.proRestored).single.params, {
+        AnalyticsParams.source: AnalyticsValues.sourceStoreSync,
+      });
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), isEmpty);
+      expect(analytics.purchases, isEmpty);
+      expect(store.completed, hasLength(1));
+      controller.dispose();
+    });
+
+    test(
+      'B2 Restore finding an unacknowledged Pro: pro_restored(restore)',
+      () async {
+        final controller = build();
+        await controller.initialize();
+        owned.purchases = [
+          _pro(PurchaseStatus.purchased, id: 'GPA.8', pendingComplete: true),
+        ];
+        await controller.restorePurchases();
+
+        expect(analytics.named(AnalyticsEvents.proRestored).single.params, {
+          AnalyticsParams.source: AnalyticsValues.sourceRestore,
+        });
+        expect(analytics.purchases, isEmpty);
+        expect(controller.notice?.code, PurchaseNoticeCode.proActivated);
+        controller.dispose();
+      },
+    );
+
+    test('B2 a sale on this device before the price is known is logged as '
+        'GA4 purchase once the product loads', () async {
+      store.productError = true;
+      final controller = build();
+      await controller.initialize();
+
+      store.emit([
+        _pro(PurchaseStatus.purchased, id: 'GPA.4', pendingComplete: true),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(1));
+      expect(analytics.purchases, isEmpty, reason: 'deferred: no price yet');
+
+      store.productError = false;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(analytics.purchases.single.transactionId, 'GPA.4');
+      expect(analytics.purchases.single.currency, 'KRW');
+      controller.dispose();
+    });
+
+    // R1: reported order IDs survive a restart.
+    test(
+      'R1 an unacknowledged order is reported once across restarts',
+      () async {
+        final reported = MemoryReportedPurchasesStore();
+        owned.purchases = [
+          _pro(PurchaseStatus.purchased, id: 'GPA.6', pendingComplete: true),
+        ];
+        final first = build(reported: reported);
+        await first.initialize();
+        first.dispose();
+
+        final second = build(reported: reported);
+        await second.initialize();
+        second.dispose();
+
+        expect(analytics.named(AnalyticsEvents.proRestored), hasLength(1));
+        expect(reported.ids, {'GPA.6'});
+      },
+    );
+
+    test('R1 a sale on this device is reported once across restarts', () async {
+      final reported = MemoryReportedPurchasesStore();
+      final first = build(reported: reported);
+      await first.initialize();
+      final sale = _pro(
+        PurchaseStatus.purchased,
+        id: 'GPA.10',
+        pendingComplete: true,
+      );
+      store.emit([sale]);
+      await Future<void>.delayed(Duration.zero);
+      first.dispose();
+
+      // Acknowledge did not stick: the next launch's sync sees it again.
+      owned.purchases = [sale];
+      final second = build(reported: reported);
+      await second.initialize();
+      second.dispose();
+
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(1));
+      expect(analytics.purchases, hasLength(1));
+      expect(analytics.named(AnalyticsEvents.proRestored), isEmpty);
+    });
+
+    test('the sale is recorded after the acknowledge', () async {
+      final controller = build();
+      await controller.initialize();
+      int? successAtAck;
+      int? restoredAtAck;
+      store.onComplete = (_) {
+        successAtAck ??= analytics
+            .named(AnalyticsEvents.proPurchaseSuccess)
+            .length;
+        restoredAtAck ??= analytics.named(AnalyticsEvents.proRestored).length;
+      };
+
+      await controller.buyPro();
+      store.emit([
+        _pro(PurchaseStatus.purchased, id: 'GPA.12', pendingComplete: true),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(successAtAck, 0);
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(1));
+
+      successAtAck = null;
+      owned.purchases = [
+        _pro(PurchaseStatus.purchased, id: 'GPA.13', pendingComplete: true),
+      ];
+      await controller.restorePurchases();
+      expect(restoredAtAck, 0);
+      expect(analytics.named(AnalyticsEvents.proRestored), hasLength(1));
+      controller.dispose();
+    });
+
+    test('Restore shows progress while it reloads the store', () async {
+      store.available = false;
+      final controller = build(retryDelays: const []);
+      await controller.initialize();
+      expect(controller.purchasePending, isFalse);
+
+      store.available = true;
+      store.productGate = Completer<void>();
+      final restore = controller.restorePurchases();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.purchasePending, isTrue, reason: 'tile disabled');
+
+      await controller.restorePurchases();
+      await controller.buyPro();
+      store.productGate!.complete();
+      await restore;
+
+      expect(controller.purchasePending, isFalse);
+      expect(analytics.named(AnalyticsEvents.proRestore), hasLength(1));
+      expect(store.buyCalls, 0);
+      controller.dispose();
+    });
+
+    test('GA4 purchase uses the price the purchase started with; no order '
+        'ID means no purchase event', () async {
+      final controller = build();
+      await controller.initialize();
+      await controller.buyPro();
+      store.emit([
+        _pro(PurchaseStatus.purchased, id: 'GPA.14', pendingComplete: true),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(analytics.purchases.single.value, 4900);
+      expect(analytics.purchases.single.currency, 'KRW');
+
+      // A promo-code redemption has no order ID.
+      await controller.buyPro();
+      store.emit([
+        _pro(PurchaseStatus.purchased, id: '', pendingComplete: true),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(analytics.named(AnalyticsEvents.proPurchaseSuccess), hasLength(2));
+      expect(analytics.purchases, hasLength(1));
+      controller.dispose();
+    });
+
+    // R3: the stream and the sync deliver separate objects for one order.
+    test('R3 one order is acknowledged once', () async {
+      final controller = build();
+      await controller.initialize();
+      store.emit([
+        _pro(
+          PurchaseStatus.purchased,
+          id: 'GPA.11',
+          token: 'tok-11',
+          pendingComplete: true,
+        ),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      owned.purchases = [
+        _pro(
+          PurchaseStatus.purchased,
+          id: 'GPA.11',
+          token: 'tok-11',
+          pendingComplete: true,
+        ),
+      ];
+      await controller.restorePurchases();
+
+      expect(store.completed, hasLength(1));
+      controller.dispose();
+    });
+  });
+
   testWidgets('Settings shows a connection hint when Pro info did not load', (
     tester,
   ) async {
@@ -377,6 +650,7 @@ void main() {
 PurchaseDetails _pro(
   PurchaseStatus status, {
   String? id,
+  String token = '',
   bool pendingComplete = false,
 }) {
   return PurchaseDetails(
@@ -384,7 +658,7 @@ PurchaseDetails _pro(
     productID: PurchaseController.proProductId,
     verificationData: PurchaseVerificationData(
       localVerificationData: '',
-      serverVerificationData: '',
+      serverVerificationData: token,
       source: 'test',
     ),
     transactionDate: null,
@@ -396,9 +670,17 @@ class _FakeOwnedPurchasesSource implements OwnedPurchasesSource {
   List<PurchaseDetails> purchases = const [];
   int calls = 0;
 
+  /// When set, the next query waits for it (a slow first sync).
+  Completer<void>? gate;
+
   @override
   Future<OwnedPurchasesResult> query() async {
     calls++;
+    final g = gate;
+    if (g != null) {
+      gate = null;
+      await g.future;
+    }
     return OwnedPurchasesResult.success(purchases);
   }
 }
@@ -465,8 +747,12 @@ class _FakeStore implements InAppPurchase {
     return true;
   }
 
+  /// Called on every acknowledge (to inspect state at that moment).
+  void Function(PurchaseDetails purchase)? onComplete;
+
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
+    onComplete?.call(purchase);
     completed.add(purchase);
   }
 

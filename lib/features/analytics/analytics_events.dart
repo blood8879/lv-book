@@ -24,8 +24,9 @@
 /// | `peg_test_used`           | `action` (save/copy), `result` (pass/fail), `unit`  | peg test screen |
 /// | `pro_paywall_view`        | `source` (settings/project_banner/bulk_export/benchmark_location/profile_pdf) | settings Pro panel, bulk export lock, BM location panel |
 /// | `pro_purchase_start`      | –                                                   | `PurchaseController.buyPro` |
-/// | `pro_purchase_success`    | `source` (purchase_flow/store_sync)                 | purchase stream: new Pro sale; owned-purchases sync: unacknowledged Pro (completed while the app was closed / pending payment cleared). Once per purchase ID |
-/// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, together with `pro_purchase_success` |
+/// | `pro_purchase_success`    | `source` (purchase_flow)                            | purchase stream: new Pro sale paid on this device after Buy. Once per order ID (persisted) |
+/// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, only together with `pro_purchase_success` (sales made on this device) |
+/// | `pro_restored`            | `source` (store_sync/restore)                       | unacknowledged Pro found by the startup owned-purchases sync or by Restore (paid while the app was closed, pending payment cleared, other device). Never a GA4 `purchase`. Once per order ID (persisted) |
 /// | `pro_purchase_cancelled`  | –                                                   | purchase stream: user closed the Play payment sheet |
 /// | `pro_purchase_failed`     | `reason` (error/start_failed/product_not_ready)     | `PurchaseController` (cancel is `pro_purchase_cancelled`) |
 /// | `pro_restore`             | `result` (restored/nothing/pending/error/unavailable) | `PurchaseController.restorePurchases` |
@@ -42,8 +43,10 @@
 /// User property: `is_pro` ("true"/"false"), set by `LvBookApp` whenever the
 /// Pro entitlement (`adsRemovedProvider`) is known.
 ///
-/// The app logs the GA4 `purchase` ecommerce event itself (store currency and
-/// price, `transaction_id` = Play order ID so GA4 de-duplicates). Google
+/// The app logs the GA4 `purchase` ecommerce event itself, only for sales
+/// made on this device (store currency and price, `transaction_id` = Play
+/// order ID so GA4 de-duplicates); purchases found by sync / Restore are
+/// `pro_restored`. Google
 /// Play's automatic `in_app_purchase` event is a separate event; use
 /// `purchase` for revenue reports.
 library;
@@ -65,6 +68,7 @@ abstract final class AnalyticsEvents {
   static const proPurchaseStart = 'pro_purchase_start';
   static const proPurchaseSuccess = 'pro_purchase_success';
   static const proPurchaseCancelled = 'pro_purchase_cancelled';
+  static const proRestored = 'pro_restored';
   static const proPurchaseFailed = 'pro_purchase_failed';
   static const proRestore = 'pro_restore';
   static const reviewPromptRequested = 'review_prompt_requested';
@@ -94,6 +98,7 @@ abstract final class AnalyticsEvents {
     proPurchaseStart,
     proPurchaseSuccess,
     proPurchaseCancelled,
+    proRestored,
     proPurchaseFailed,
     proRestore,
     reviewPromptRequested,
@@ -203,6 +208,7 @@ abstract final class AnalyticsValues {
   // pro_purchase_success.source
   static const sourcePurchaseFlow = 'purchase_flow';
   static const sourceStoreSync = 'store_sync';
+  static const sourceRestore = 'restore';
 
   // pro_purchase_failed.reason
   static const error = 'error';
@@ -283,6 +289,7 @@ abstract final class AnalyticsValues {
     sourceBenchmarkLocation,
     sourcePurchaseFlow,
     sourceStoreSync,
+    sourceRestore,
     error,
     startFailed,
     productNotReady,
