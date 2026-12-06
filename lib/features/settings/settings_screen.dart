@@ -29,14 +29,14 @@ Future<void> openProPaywallFromGate(BuildContext context, String gate) {
     context,
     MaterialPageRoute(
       settings: const RouteSettings(name: AnalyticsScreens.settings),
-      builder: (_) => SettingsScreen(paywallSource: gate, paywallGate: gate),
+      builder: (_) => SettingsScreen(paywallGate: gate),
     ),
   );
 }
 
 class SettingsScreen extends ConsumerWidget {
   /// Where the user came from, for `pro_paywall_view` (an
-  /// `AnalyticsValues.source*` value).
+  /// `AnalyticsValues.source*` value). Not used with [paywallGate].
   final String paywallSource;
 
   /// The locked feature whose "Get Pro" button opened this screen (an

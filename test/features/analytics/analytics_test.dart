@@ -529,7 +529,6 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const SettingsScreen(
-            paywallSource: AnalyticsValues.sourceBenchmarkLocation,
             paywallGate: AnalyticsValues.sourceBenchmarkLocation,
           ),
         ),

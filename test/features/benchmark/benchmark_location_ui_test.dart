@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -218,7 +219,7 @@ void _getProTests() {
 
     await tester.tap(find.text('TBM.6'));
     await tester.pumpAndSettle();
-    expect(find.text('Pro 신청'), findsOneWidget);
+    expect(find.text('Pro로 잠금 해제'), findsOneWidget);
     await tester.tap(find.byKey(getPro));
     await tester.pumpAndSettle();
 
@@ -269,6 +270,37 @@ void _getProTests() {
     expect(find.text('Pro 위치 기록'), findsOneWidget);
     expect(find.text('현재 좌표 저장'), findsOneWidget);
     expect(find.byKey(getPro), findsNothing);
+  });
+
+  testWidgets('BM panel hides Get Pro while the entitlement loads', (
+    tester,
+  ) async {
+    final pending = Completer<bool>();
+    final adSettings = _MemoryAdSettingsRepository(false);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(FakeAnalyticsService()),
+          adsRemovedProvider.overrideWith((ref) => pending.future),
+          benchmarkListProvider.overrideWith(() => _BenchmarkNotifier([tbm])),
+          purchaseControllerProvider.overrideWith(
+            (ref) => PurchaseController(adSettingsRepository: adSettings),
+          ),
+        ],
+        child: const MaterialApp(home: BenchmarkListScreen(projectId: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TBM.6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pro 위치 기록'), findsOneWidget);
+    expect(find.byKey(getPro), findsNothing);
+
+    // Known to be free: the button appears in the open panel.
+    pending.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(getPro), findsOneWidget);
   });
 
   testWidgets('Pro users see no Get Pro button in the BM panel', (

@@ -169,40 +169,50 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
         color: colors.darkSurface,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      // Button on its own full-width line: a narrow phone with large text
+      // would squeeze the text or overflow next to it.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.darkSurface2,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.lock_outline, color: colors.amber),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.exportBulkProOnlyTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.darkSurface2,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.exportBulkProOnlyBody,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                child: Icon(Icons.lock_outline, color: colors.amber),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.exportBulkProOnlyTitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.exportBulkProOnlyBody,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
+          const SizedBox(height: 12),
           FilledButton(
             key: const ValueKey('bulk-export-get-pro'),
             style: FilledButton.styleFrom(
@@ -215,7 +225,10 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
                     AnalyticsValues.sourceBulkExport,
                   )
                 : null,
-            child: Text(l10n.exportBulkProGetButton),
+            child: Text(
+              l10n.exportBulkProGetButton,
+              textAlign: TextAlign.center,
+            ),
           ),
         ],
       ),

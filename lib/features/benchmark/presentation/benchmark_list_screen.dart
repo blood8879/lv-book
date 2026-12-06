@@ -642,22 +642,36 @@ class BenchmarkListScreen extends ConsumerWidget {
                         )
                       else
                         Text(l10n.benchmarkProLocationPromo),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          key: const ValueKey('benchmark-location-get-pro'),
-                          onPressed: () {
-                            Navigator.pop(context);
-                            _openProFromLocationPanel(
-                              screenContext,
-                              ref,
-                              current,
-                            );
-                          },
-                          icon: const Icon(Icons.workspace_premium),
-                          label: Text(l10n.benchmarkProGetButton),
-                        ),
+                      // Only once Pro is known to be absent: hidden while
+                      // the entitlement is loading or failed to load.
+                      Consumer(
+                        builder: (context, panelRef, _) {
+                          final canBuy =
+                              panelRef.watch(adsRemovedProvider).valueOrNull ==
+                              false;
+                          if (!canBuy) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                key: const ValueKey(
+                                  'benchmark-location-get-pro',
+                                ),
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _openProFromLocationPanel(
+                                    screenContext,
+                                    ref,
+                                    current,
+                                  );
+                                },
+                                icon: const Icon(Icons.workspace_premium),
+                                label: Text(l10n.benchmarkProGetButton),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ] else ...[
                       if (coordinate != null) ...[
