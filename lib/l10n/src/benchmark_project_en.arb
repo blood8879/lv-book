@@ -237,6 +237,10 @@
   "benchmarkProLocationTitle": "Pro location record",
   "benchmarkProLocationSaved": "Pro location info saved",
   "benchmarkProLocationPromo": "With Pro you can save TBM/BM photos and coordinates.",
+  "benchmarkProGetButton": "Get Pro",
+  "@benchmarkProGetButton": {
+    "description": "BM location panel button (free users) that opens the Pro purchase screen (one-time purchase)."
+  },
   "benchmarkAccuracy": "Accuracy {accuracy} m",
   "@benchmarkAccuracy": {
     "description": "GPS accuracy, 1 decimal, formatted by caller.",

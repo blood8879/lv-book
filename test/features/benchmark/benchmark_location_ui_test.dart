@@ -5,11 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lv_book/features/ads/ad_providers.dart';
+import 'package:lv_book/features/ads/ad_settings_repository.dart';
+import 'package:lv_book/features/analytics/analytics_events.dart';
+import 'package:lv_book/features/analytics/analytics_providers.dart';
 import 'package:lv_book/features/benchmark/data/benchmark_media_services.dart';
 import 'package:lv_book/features/benchmark/data/benchmark_providers.dart';
 import 'package:lv_book/features/benchmark/domain/benchmark.dart';
 import 'package:lv_book/features/benchmark/presentation/benchmark_list_screen.dart';
+import 'package:lv_book/features/purchase/purchase_controller.dart';
+import 'package:lv_book/features/purchase/purchase_providers.dart';
+import 'package:lv_book/features/settings/settings_screen.dart';
 import 'package:lv_book/l10n/l10n.dart';
+
+import '../analytics/fake_analytics_service.dart';
 
 void main() {
   testWidgets(
@@ -180,7 +188,142 @@ void main() {
     expect(find.text('지도 앱을 열 수 없습니다. 좌표를 복사해 사용하세요.'), findsOneWidget);
   });
 
+  _getProTests();
   _englishTests();
+}
+
+void _getProTests() {
+  const getPro = ValueKey('benchmark-location-get-pro');
+  final tbm = BenchMark(
+    id: 1,
+    projectId: 1,
+    name: 'TBM.6',
+    elevation: 60,
+    kind: BenchMarkKind.tbm,
+  );
+
+  testWidgets('free users open the Pro purchase screen from the BM panel', (
+    tester,
+  ) async {
+    final analytics = FakeAnalyticsService();
+    final adSettings = _MemoryAdSettingsRepository(false);
+    await tester.pumpWidget(
+      _buildGateScreen(
+        analytics: analytics,
+        adSettings: adSettings,
+        benchmarks: [tbm],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TBM.6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pro 신청'), findsOneWidget);
+    await tester.tap(find.byKey(getPro));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byKey(getPro), findsNothing, reason: 'panel closed');
+    expect(analytics.named(AnalyticsEvents.proPaywallView).single.params, {
+      AnalyticsParams.source: AnalyticsValues.sourceBenchmarkLocation,
+    });
+    expect(analytics.named(AnalyticsEvents.proPaywallOpen).single.params, {
+      AnalyticsParams.gate: AnalyticsValues.sourceBenchmarkLocation,
+    });
+
+    // Back without buying: the panel stays closed.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(find.text('Pro 위치 기록'), findsNothing);
+  });
+
+  testWidgets('coming back with Pro reopens the BM panel unlocked', (
+    tester,
+  ) async {
+    final analytics = FakeAnalyticsService();
+    final adSettings = _MemoryAdSettingsRepository(false);
+    await tester.pumpWidget(
+      _buildGateScreen(
+        analytics: analytics,
+        adSettings: adSettings,
+        benchmarks: [tbm],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TBM.6'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(getPro));
+    await tester.pumpAndSettle();
+
+    // The purchase completes on the Pro screen.
+    adSettings.adsRemoved = true;
+    ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    ).invalidate(adsRemovedProvider);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pro 위치 기록'), findsOneWidget);
+    expect(find.text('현재 좌표 저장'), findsOneWidget);
+    expect(find.byKey(getPro), findsNothing);
+  });
+
+  testWidgets('Pro users see no Get Pro button in the BM panel', (
+    tester,
+  ) async {
+    final analytics = FakeAnalyticsService();
+    await tester.pumpWidget(
+      _buildGateScreen(
+        analytics: analytics,
+        adSettings: _MemoryAdSettingsRepository(true),
+        benchmarks: [tbm],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TBM.6'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(getPro), findsNothing);
+    expect(analytics.named(AnalyticsEvents.proPaywallView), isEmpty);
+    expect(analytics.named(AnalyticsEvents.proPaywallOpen), isEmpty);
+  });
+}
+
+Widget _buildGateScreen({
+  required FakeAnalyticsService analytics,
+  required _MemoryAdSettingsRepository adSettings,
+  required List<BenchMark> benchmarks,
+}) {
+  final notifier = _BenchmarkNotifier(benchmarks);
+  return ProviderScope(
+    overrides: [
+      analyticsServiceProvider.overrideWithValue(analytics),
+      adSettingsRepositoryProvider.overrideWithValue(adSettings),
+      benchmarkListProvider.overrideWith(() => notifier),
+      purchaseControllerProvider.overrideWith(
+        (ref) => PurchaseController(adSettingsRepository: adSettings),
+      ),
+    ],
+    child: const MaterialApp(home: BenchmarkListScreen(projectId: 1)),
+  );
+}
+
+class _MemoryAdSettingsRepository extends AdSettingsRepository {
+  bool adsRemoved;
+
+  _MemoryAdSettingsRepository(this.adsRemoved);
+
+  @override
+  Future<bool> areAdsRemoved() async => adsRemoved;
+
+  @override
+  Future<void> setAdsRemoved(bool removed) async {
+    adsRemoved = removed;
+  }
 }
 
 void _englishTests() {

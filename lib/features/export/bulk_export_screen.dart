@@ -20,6 +20,7 @@ import '../pro/pro_providers.dart';
 import '../project/data/project_providers.dart';
 import '../review/review_providers.dart';
 import '../settings/misclosure_tolerance_repository.dart';
+import '../settings/settings_screen.dart';
 import 'bulk_export_service.dart';
 import '../../core/constants/app_constants.dart';
 
@@ -90,7 +91,7 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
               source: AnalyticsValues.sourceBulkExport,
               // Not while the entitlement is still loading.
               visible: adsRemoved == false,
-              child: _buildLockedBanner(),
+              child: _buildLockedBanner(canBuy: adsRemoved == false),
             ),
           Expanded(
             child: Opacity(
@@ -156,7 +157,9 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
     );
   }
 
-  Widget _buildLockedBanner() {
+  /// [canBuy]: the entitlement is known to be absent (not still loading).
+  /// The screen rebuilds unlocked when the user comes back with Pro.
+  Widget _buildLockedBanner({required bool canBuy}) {
     final colors = context.appColors;
     final l10n = context.l10n;
     return Container(
@@ -198,6 +201,21 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            key: const ValueKey('bulk-export-get-pro'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF101010),
+            ),
+            onPressed: canBuy
+                ? () => openProPaywallFromGate(
+                    context,
+                    AnalyticsValues.sourceBulkExport,
+                  )
+                : null,
+            child: Text(l10n.exportBulkProGetButton),
           ),
         ],
       ),

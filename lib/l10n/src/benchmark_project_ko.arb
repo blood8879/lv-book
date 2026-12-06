@@ -74,6 +74,7 @@
   "benchmarkProLocationTitle": "Pro 위치 기록",
   "benchmarkProLocationSaved": "Pro 위치 정보 저장됨",
   "benchmarkProLocationPromo": "Pro에서 TBM/BM 사진과 좌표를 저장할 수 있습니다.",
+  "benchmarkProGetButton": "Pro 신청",
   "benchmarkAccuracy": "정확도 {accuracy}m",
   "benchmarkNoSavedCoordinate": "저장된 좌표가 없습니다.",
   "benchmarkSavingCoordinate": "좌표 저장 중",

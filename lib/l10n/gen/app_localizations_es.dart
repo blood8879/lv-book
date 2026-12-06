@@ -180,6 +180,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get benchmarkPickPhotoButton => 'Elegir foto';
 
   @override
+  String get benchmarkProGetButton => 'Obtener Pro';
+
+  @override
   String get benchmarkProLocationPromo =>
       'Con Pro puede guardar fotos y coordenadas de TBM/BM.';
 
@@ -349,6 +352,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get exportBulkNothingToExport =>
       'Ninguna libreta seleccionada tiene datos para exportar';
+
+  @override
+  String get exportBulkProGetButton => 'Obtener Pro';
 
   @override
   String get exportBulkProOnlyBody =>

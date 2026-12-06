@@ -382,6 +382,12 @@ abstract class AppLocalizations {
   /// **'Choose photo'**
   String get benchmarkPickPhotoButton;
 
+  /// BM location panel button (free users) that opens the Pro purchase screen (one-time purchase).
+  ///
+  /// In en, this message translates to:
+  /// **'Get Pro'**
+  String get benchmarkProGetButton;
+
   /// No description provided for @benchmarkProLocationPromo.
   ///
   /// In en, this message translates to:
@@ -645,6 +651,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No selected level book has data to export'**
   String get exportBulkNothingToExport;
+
+  /// Bulk export lock banner button that opens the Pro purchase screen (one-time purchase).
+  ///
+  /// In en, this message translates to:
+  /// **'Get Pro'**
+  String get exportBulkProGetButton;
 
   /// No description provided for @exportBulkProOnlyBody.
   ///

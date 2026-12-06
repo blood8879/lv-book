@@ -422,6 +422,131 @@ void main() {
     });
   });
 
+  testWidgets('bulk export Get Pro opens the purchase screen with its gate', (
+    tester,
+  ) async {
+    final analytics = FakeAnalyticsService();
+    final adSettings = _MemoryAdSettingsRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(analytics),
+          analyticsSettingsRepositoryProvider.overrideWithValue(
+            _MemoryAnalyticsSettingsRepository(),
+          ),
+          adSettingsRepositoryProvider.overrideWithValue(adSettings),
+          purchaseControllerProvider.overrideWith(
+            (ref) => PurchaseController(adSettingsRepository: adSettings),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BulkExportScreen(
+            projectId: 1,
+            fieldBooks: [
+              FieldBook(id: 1, projectId: 1, title: 'A', date: DateTime(2026)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const getPro = ValueKey('bulk-export-get-pro');
+    expect(find.text('Get Pro'), findsOneWidget);
+    await tester.tap(find.byKey(getPro));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    // The banner's view, then the open: no second view from the Pro screen.
+    expect(analytics.named(AnalyticsEvents.proPaywallView).single.params, {
+      AnalyticsParams.source: AnalyticsValues.sourceBulkExport,
+    });
+    expect(analytics.named(AnalyticsEvents.proPaywallOpen).single.params, {
+      AnalyticsParams.gate: AnalyticsValues.sourceBulkExport,
+    });
+
+    // Bought on the Pro screen: back on bulk export, the lock is gone.
+    adSettings.adsRemoved = true;
+    ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    ).invalidate(adsRemovedProvider);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(BulkExportScreen), findsOneWidget);
+    expect(find.byKey(getPro), findsNothing);
+    expect(find.text('Pro feature'), findsNothing);
+  });
+
+  testWidgets('bulk export Get Pro waits for the entitlement to load', (
+    tester,
+  ) async {
+    final pending = Completer<bool>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(FakeAnalyticsService()),
+          adsRemovedProvider.overrideWith((ref) => pending.future),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BulkExportScreen(
+            projectId: 1,
+            fieldBooks: [
+              FieldBook(id: 1, projectId: 1, title: 'A', date: DateTime(2026)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('bulk-export-get-pro')),
+    );
+    expect(button.onPressed, isNull);
+    pending.complete(false);
+  });
+
+  testWidgets('settings opened from a gate logs pro_paywall_open only', (
+    tester,
+  ) async {
+    final analytics = FakeAnalyticsService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(analytics),
+          analyticsSettingsRepositoryProvider.overrideWithValue(
+            _MemoryAnalyticsSettingsRepository(),
+          ),
+          adsRemovedProvider.overrideWith((ref) async => false),
+          purchaseControllerProvider.overrideWith(_fakePurchaseController),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const SettingsScreen(
+            paywallSource: AnalyticsValues.sourceBenchmarkLocation,
+            paywallGate: AnalyticsValues.sourceBenchmarkLocation,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
+
+    expect(analytics.named(AnalyticsEvents.proPaywallView), isEmpty);
+    expect(analytics.named(AnalyticsEvents.proPaywallOpen).single.params, {
+      AnalyticsParams.gate: AnalyticsValues.sourceBenchmarkLocation,
+    });
+  });
+
   test('route observer maps named page routes to screen views', () {
     final analytics = FakeAnalyticsService();
     final observer = AnalyticsRouteObserver(() => analytics);
