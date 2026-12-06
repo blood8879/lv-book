@@ -41,7 +41,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      app(home: FieldBookEditScreen(fieldBook: fieldBook(), projectId: 1)),
+      app(
+        home: FieldBookEditScreen(fieldBook: fieldBook(), projectId: 1),
+      ),
     );
     await tester.pumpAndSettle();
 

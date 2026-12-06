@@ -114,16 +114,8 @@ void main() {
           stationName: 'BM.1',
           bs: 1.2,
         ),
-        Measurement(
-          fieldBookId: fieldBookId,
-          orderIndex: 1,
-          stationName: 'No.1',
-        ),
-        Measurement(
-          fieldBookId: fieldBookId,
-          orderIndex: 2,
-          stationName: 'No.2',
-        ),
+        Measurement(fieldBookId: fieldBookId, orderIndex: 1, stationName: 'No.1'),
+        Measurement(fieldBookId: fieldBookId, orderIndex: 2, stationName: 'No.2'),
       ], startElevation: 12.345);
 
       final saved = await repo.getByFieldBookId(fieldBookId);
@@ -141,26 +133,24 @@ void main() {
   });
 
   group('foreign keys', () {
-    test(
-      'deleting a project row cascades to field books and measurements',
-      () async {
-        final projectId = await insertProject(db);
-        final bmId = await insertBenchmark(db, projectId);
-        final fieldBookId = await insertFieldBook(
-          db,
-          projectId,
-          startBmId: bmId,
-        );
-        await insertMeasurement(db, fieldBookId);
+    test('deleting a project row cascades to field books and measurements',
+        () async {
+      final projectId = await insertProject(db);
+      final bmId = await insertBenchmark(db, projectId);
+      final fieldBookId = await insertFieldBook(
+        db,
+        projectId,
+        startBmId: bmId,
+      );
+      await insertMeasurement(db, fieldBookId);
 
-        // Raw delete: relies on PRAGMA foreign_keys = ON.
-        await db.delete('projects', where: 'id = ?', whereArgs: [projectId]);
+      // Raw delete: relies on PRAGMA foreign_keys = ON.
+      await db.delete('projects', where: 'id = ?', whereArgs: [projectId]);
 
-        expect(await count(db, 'benchmarks'), 0);
-        expect(await count(db, 'field_books'), 0);
-        expect(await count(db, 'measurements'), 0);
-      },
-    );
+      expect(await count(db, 'benchmarks'), 0);
+      expect(await count(db, 'field_books'), 0);
+      expect(await count(db, 'measurements'), 0);
+    });
 
     test('ProjectRepository.delete removes all project data', () async {
       final projectId = await insertProject(db);
@@ -180,7 +170,11 @@ void main() {
     test('deleting a benchmark nulls start_bm_id', () async {
       final projectId = await insertProject(db);
       final bmId = await insertBenchmark(db, projectId);
-      final fieldBookId = await insertFieldBook(db, projectId, startBmId: bmId);
+      final fieldBookId = await insertFieldBook(
+        db,
+        projectId,
+        startBmId: bmId,
+      );
 
       await db.delete('benchmarks', where: 'id = ?', whereArgs: [bmId]);
 
@@ -260,12 +254,7 @@ void main() {
           ),
         ],
         measurements: [
-          Measurement(
-            fieldBookId: 21,
-            orderIndex: 0,
-            stationName: 'No.1',
-            bs: 1,
-          ),
+          Measurement(fieldBookId: 21, orderIndex: 0, stationName: 'No.1', bs: 1),
         ],
       ),
     );

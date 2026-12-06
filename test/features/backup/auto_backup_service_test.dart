@@ -108,7 +108,9 @@ void main() {
 
   test('skips when the last snapshot is within the interval', () async {
     settings.autoBackupAt = DateTime(2026, 7, 6, 8, 0);
-    final ran = await buildService(now: DateTime(2026, 7, 6, 20, 0)).runIfDue();
+    final ran = await buildService(
+      now: DateTime(2026, 7, 6, 20, 0),
+    ).runIfDue();
     expect(ran, isFalse);
   });
 
