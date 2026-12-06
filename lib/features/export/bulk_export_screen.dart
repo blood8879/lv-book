@@ -86,28 +86,42 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
       ),
       body: Column(
         children: [
-          if (!isPro)
-            ProPaywallImpression(
-              source: AnalyticsValues.sourceBulkExport,
-              // Not while the entitlement is still loading.
-              visible: adsRemoved == false,
-              child: _buildLockedBanner(canBuy: adsRemoved == false),
-            ),
+          // One scroll view for the banner, format, options and books, so
+          // large text on a small phone scrolls instead of overflowing.
           Expanded(
-            child: Opacity(
-              opacity: isPro ? 1.0 : 0.5,
-              child: Column(
-                children: [
-                  _buildFormatSelector(),
-                  _buildPackageOptions(isPro),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        8,
-                        8,
-                        8,
-                        AppConstants.quickMemoFabClearance,
-                      ),
+            child: CustomScrollView(
+              key: const ValueKey('bulk-export-scroll'),
+              slivers: [
+                if (!isPro)
+                  SliverToBoxAdapter(
+                    child: ProPaywallImpression(
+                      source: AnalyticsValues.sourceBulkExport,
+                      // Not while the entitlement is still loading.
+                      visible: adsRemoved == false,
+                      child: _buildLockedBanner(canBuy: adsRemoved == false),
+                    ),
+                  ),
+                SliverOpacity(
+                  opacity: isPro ? 1.0 : 0.5,
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        _buildFormatSelector(),
+                        _buildPackageOptions(isPro),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverOpacity(
+                  opacity: isPro ? 1.0 : 0.5,
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      8,
+                      8,
+                      8,
+                      AppConstants.quickMemoFabClearance,
+                    ),
+                    sliver: SliverList.builder(
                       itemCount: widget.fieldBooks.length,
                       itemBuilder: (context, index) {
                         final fieldBook = widget.fieldBooks[index];
@@ -126,8 +140,8 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
                       },
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           SafeArea(

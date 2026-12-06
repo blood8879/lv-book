@@ -9,8 +9,9 @@ import 'package:lv_book/l10n/l10n.dart';
 
 import '../analytics/fake_analytics_service.dart';
 
-/// The lock banner's "Get Pro" button sits on its own line, so a 360 dp
-/// phone with 1.5x (and 2x) text fits it without overflow in every locale.
+/// On a 360×800 phone with 1.5x / 2x text the bulk export screen scrolls
+/// instead of overflowing, and the lock banner's "Get Pro" button (on its
+/// own line) fits the width in every locale.
 void main() {
   const getPro = ValueKey('bulk-export-get-pro');
   const labels = {'ko': 'Pro로 잠금 해제', 'en': 'Get Pro', 'es': 'Obtener Pro'};
@@ -21,11 +22,7 @@ void main() {
         tester,
       ) async {
         tester.view.devicePixelRatio = 1;
-        // 360 dp wide. Tall so that only the banner is measured: below it
-        // the (non-scrolling) format/options area of this screen already
-        // runs out of height at large text in the test font, with or without
-        // the banner (Pro users included).
-        tester.view.physicalSize = const Size(360, 4000);
+        tester.view.physicalSize = const Size(360, 800);
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(
@@ -49,12 +46,13 @@ void main() {
               home: BulkExportScreen(
                 projectId: 1,
                 fieldBooks: [
-                  FieldBook(
-                    id: 1,
-                    projectId: 1,
-                    title: 'A',
-                    date: DateTime(2026),
-                  ),
+                  for (var i = 1; i <= 5; i++)
+                    FieldBook(
+                      id: i,
+                      projectId: 1,
+                      title: 'Book $i',
+                      date: DateTime(2026),
+                    ),
                 ],
               ),
             ),
@@ -72,7 +70,67 @@ void main() {
           tester.widget<FilledButton>(find.byKey(getPro)).onPressed,
           isNotNull,
         );
+
+        // Format, options and every book are reachable by scrolling.
+        await tester.drag(
+          find.byKey(const ValueKey('bulk-export-scroll')),
+          const Offset(0, -5000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Book 5'), findsOneWidget);
       });
     }
   }
+
+  testWidgets('Pro users: the screen scrolls at 2x text on 360x800', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(FakeAnalyticsService()),
+          adsRemovedProvider.overrideWith((ref) async => true),
+        ],
+        child: MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: BulkExportScreen(
+            projectId: 1,
+            fieldBooks: [
+              for (var i = 1; i <= 5; i++)
+                FieldBook(
+                  id: i,
+                  projectId: 1,
+                  title: 'Book $i',
+                  date: DateTime(2026),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(getPro), findsNothing);
+
+    await tester.drag(
+      find.byKey(const ValueKey('bulk-export-scroll')),
+      const Offset(0, -5000),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Book 5'), findsOneWidget);
+  });
 }
