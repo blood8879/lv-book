@@ -188,6 +188,12 @@ class PurchaseController extends ChangeNotifier {
   /// tap (or Restore) cannot start another purchase flow meanwhile.
   bool _buyStarting = false;
 
+  /// A `pro_purchase_start` was logged and its outcome (success, cancel,
+  /// failure) not yet. Every attempt logs at most one outcome: Play reports
+  /// a failed launch both as `launchBillingFlow`'s result and again on the
+  /// purchase stream, which must not count as a second failure.
+  bool _attemptOpen = false;
+
   /// GA4 `purchase` events waiting for the product price (logged when the
   /// product loads).
   final _deferredPurchaseLogs = <PurchaseDetails>[];
@@ -550,6 +556,7 @@ class PurchaseController extends ChangeNotifier {
     }
 
     analytics.logEvent(AnalyticsEvents.proPurchaseStart);
+    _attemptOpen = true;
     _purchasePending = true;
     _setMessage(null);
     _notify();
@@ -563,19 +570,71 @@ class PurchaseController extends ChangeNotifier {
         purchaseParam: purchaseParam,
       );
     } catch (error) {
-      _logPurchaseFailed(AnalyticsValues.startFailed);
-      _purchasePending = false;
-      _setMessage(PurchaseNotice(PurchaseNoticeCode.startError, '$error'));
+      if (_closeAttempt()) {
+        _logPurchaseFailed(AnalyticsValues.startFailed);
+        _purchasePending = false;
+        _setMessage(PurchaseNotice(PurchaseNoticeCode.startError, '$error'));
+      }
       _notify();
       return;
     }
 
-    if (!started) {
+    // Already settled by the purchase stream (its copy of the launch error
+    // can arrive before this result, e.g. "already owned"): nothing to add.
+    if (!started && _closeAttempt()) {
       _logPurchaseFailed(AnalyticsValues.startFailed);
       _purchasePending = false;
       _setMessage(const PurchaseNotice(PurchaseNoticeCode.startFailed));
       _notify();
     }
+  }
+
+  /// Ends the open purchase attempt; false when there was none (its outcome
+  /// is already logged).
+  bool _closeAttempt() {
+    final wasOpen = _attemptOpen;
+    _attemptOpen = false;
+    return wasOpen;
+  }
+
+  /// Play's own `ITEM_ALREADY_OWNED` answer to a purchase.
+  static bool _isAlreadyOwnedError(PurchaseDetails purchase) =>
+      purchase.error?.message == BillingResponse.itemAlreadyOwned.toString();
+
+  /// A copy of a launch error the plugin puts on the stream (no product):
+  /// not a purchase of its own.
+  static bool _isLaunchEcho(PurchaseDetails purchase) =>
+      purchase.productID.isEmpty;
+
+  /// Play says this account already owns Pro (bought earlier, e.g. before a
+  /// reinstall, and the local flag was never set or the startup sync
+  /// failed). Instead of an error, run the owned-purchases sync, which grants
+  /// Pro (and acknowledges an unacknowledged order, as at startup).
+  /// Nothing was bought now: the start record of this attempt is dropped so
+  /// the found order is never counted as a new sale.
+  Future<void> _handleAlreadyOwned(PurchaseDetails purchase) async {
+    if (_closeAttempt()) _logPurchaseFailed(AnalyticsValues.alreadyOwned);
+    await _clearStartRecord();
+    final epoch = _grantEpoch;
+    final result = await _queryOwnedPurchases();
+    bool? owned;
+    if (!_disposed && result.succeeded) {
+      owned = await _applyOwnedPurchases(
+        result,
+        epochAtQuery: epoch,
+        source: AnalyticsValues.sourceStoreSync,
+      );
+    }
+    if (_disposed) return;
+    _purchasePending = false;
+    _setMessage(
+      owned == true
+          ? const PurchaseNotice(PurchaseNoticeCode.proActivated)
+          : PurchaseNotice(
+              PurchaseNoticeCode.purchaseError,
+              purchase.error?.message,
+            ),
+    );
   }
 
   Future<void> restorePurchases() async {
@@ -928,6 +987,7 @@ class PurchaseController extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           if (purchase.productID == proProductId) {
+            _attemptOpen = false;
             // A purchased, not yet acknowledged Pro is a new sale even when
             // it arrives while a restore is running (e.g. a pending payment
             // that just cleared).
@@ -955,8 +1015,16 @@ class PurchaseController extends ChangeNotifier {
         case PurchaseStatus.error:
           if (restoring) {
             _logRestore(AnalyticsValues.error);
-          } else {
+          } else if (_usesOwnedPurchasesQuery &&
+              _isAlreadyOwnedError(purchase)) {
+            await _handleAlreadyOwned(purchase);
+            break;
+          } else if (_closeAttempt() || !_isLaunchEcho(purchase)) {
             _logPurchaseFailed(AnalyticsValues.error);
+          } else {
+            // The stream's copy of a launch failure already logged (and
+            // shown) as start_failed.
+            break;
           }
           _purchasePending = false;
           _setMessage(
@@ -968,7 +1036,11 @@ class PurchaseController extends ChangeNotifier {
           break;
         case PurchaseStatus.canceled:
           if (!restoring) {
-            analytics.logEvent(AnalyticsEvents.proPurchaseCancelled);
+            // Once per attempt (not again for the stream's copy of a launch
+            // that already failed).
+            if (_closeAttempt() || !_isLaunchEcho(purchase)) {
+              analytics.logEvent(AnalyticsEvents.proPurchaseCancelled);
+            }
             // The purchase started here was abandoned: a Pro found later
             // (e.g. bought on another device) must not count as a sale here.
             unawaited(_clearStartRecord());
