@@ -74,6 +74,7 @@
   "benchmarkProLocationTitle": "Ubicación Pro",
   "benchmarkProLocationSaved": "Ubicación Pro guardada",
   "benchmarkProLocationPromo": "Con Pro puede guardar fotos y coordenadas de TBM/BM.",
+  "benchmarkProGetButton": "Obtener Pro",
   "benchmarkAccuracy": "Precisión {accuracy} m",
   "benchmarkNoSavedCoordinate": "No hay coordenadas guardadas.",
   "benchmarkSavingCoordinate": "Guardando coordenadas",

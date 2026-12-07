@@ -130,6 +130,10 @@
   "benchmarkPhotoSaveError": "Couldn't save the photo.",
   "benchmarkPhotoSaved": "Photo saved",
   "benchmarkPickPhotoButton": "Choose photo",
+  "benchmarkProGetButton": "Get Pro",
+  "@benchmarkProGetButton": {
+    "description": "BM location panel button (free users) that opens the Pro purchase screen (one-time purchase)."
+  },
   "benchmarkProLocationPromo": "With Pro you can save TBM/BM photos and coordinates.",
   "benchmarkProLocationSaved": "Pro location info saved",
   "benchmarkProLocationTitle": "Pro location record",
@@ -277,6 +281,10 @@
   "exportBulkManifestSubtitle": "Lists the selected level books, generated files and station counts.",
   "exportBulkManifestTitle": "Include submission package manifest",
   "exportBulkNothingToExport": "No selected level book has data to export",
+  "exportBulkProGetButton": "Get Pro",
+  "@exportBulkProGetButton": {
+    "description": "Bulk export lock banner button that opens the Pro purchase screen (one-time purchase)."
+  },
   "exportBulkProOnlyBody": "Share several level books as PDF/CSV/Excel at once.",
   "exportBulkProOnlyTitle": "Pro feature",
   "exportBulkProRequired": "Available with Lv Book Pro (one-time purchase).",

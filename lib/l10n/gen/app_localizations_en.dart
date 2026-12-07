@@ -174,6 +174,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get benchmarkPickPhotoButton => 'Choose photo';
 
   @override
+  String get benchmarkProGetButton => 'Get Pro';
+
+  @override
   String get benchmarkProLocationPromo =>
       'With Pro you can save TBM/BM photos and coordinates.';
 
@@ -342,6 +345,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get exportBulkNothingToExport =>
       'No selected level book has data to export';
+
+  @override
+  String get exportBulkProGetButton => 'Get Pro';
 
   @override
   String get exportBulkProOnlyBody =>

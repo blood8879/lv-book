@@ -20,14 +20,34 @@ import '../review/review_providers.dart';
 import 'misclosure_tolerance_repository.dart';
 import '../../core/utils/decimal_input.dart';
 
+/// Opens the Pro purchase screen (settings' Pro panel, the 2.6.1 purchase
+/// flow) from a locked feature's "Get Pro" button. [gate] is the
+/// `AnalyticsValues.source*` value of that feature; the screen logs
+/// `pro_paywall_open` with it. Completes when the user comes back.
+Future<void> openProPaywallFromGate(BuildContext context, String gate) {
+  return Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      settings: const RouteSettings(name: AnalyticsScreens.settings),
+      builder: (_) => SettingsScreen(paywallGate: gate),
+    ),
+  );
+}
+
 class SettingsScreen extends ConsumerWidget {
   /// Where the user came from, for `pro_paywall_view` (an
-  /// `AnalyticsValues.source*` value).
+  /// `AnalyticsValues.source*` value). Not used with [paywallGate].
   final String paywallSource;
+
+  /// The locked feature whose "Get Pro" button opened this screen (an
+  /// `AnalyticsValues.source*` value): logs `pro_paywall_open` instead of
+  /// `pro_paywall_view`. See [openProPaywallFromGate].
+  final String? paywallGate;
 
   const SettingsScreen({
     super.key,
     this.paywallSource = AnalyticsValues.sourceSettings,
+    this.paywallGate,
   });
 
   @override
@@ -61,6 +81,7 @@ class SettingsScreen extends ConsumerWidget {
       // and back in does not count a second paywall view.
       body: ProPaywallImpression(
         source: paywallSource,
+        gate: paywallGate,
         visible: adsRemovedAsync.valueOrNull == false,
         child: ListView(
           padding: EdgeInsets.fromLTRB(

@@ -290,6 +290,10 @@
   },
   "exportBulkProOnlyTitle": "Pro feature",
   "exportBulkProOnlyBody": "Share several level books as PDF/CSV/Excel at once.",
+  "exportBulkProGetButton": "Get Pro",
+  "@exportBulkProGetButton": {
+    "description": "Bulk export lock banner button that opens the Pro purchase screen (one-time purchase)."
+  },
   "exportBulkFormatBoth": "Both",
   "@exportBulkFormatBoth": {
     "description": "Bulk export format segment: PDF and CSV."

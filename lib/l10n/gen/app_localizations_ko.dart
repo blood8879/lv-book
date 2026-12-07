@@ -168,6 +168,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get benchmarkPickPhotoButton => '사진 선택';
 
   @override
+  String get benchmarkProGetButton => 'Pro로 잠금 해제';
+
+  @override
   String get benchmarkProLocationPromo => 'Pro에서 TBM/BM 사진과 좌표를 저장할 수 있습니다.';
 
   @override
@@ -319,6 +322,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get exportBulkNothingToExport => '내보낼 데이터가 있는 야장이 없습니다';
+
+  @override
+  String get exportBulkProGetButton => 'Pro로 잠금 해제';
 
   @override
   String get exportBulkProOnlyBody => '여러 야장을 한 번에 PDF/CSV/엑셀로 공유할 수 있습니다.';

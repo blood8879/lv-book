@@ -62,6 +62,7 @@
   "exportBulkShareButton": "{count, plural, =1{Compartir 1 libreta} other{Compartir {count} libretas}}",
   "exportBulkProOnlyTitle": "Función Pro",
   "exportBulkProOnlyBody": "Comparta varias libretas en PDF/CSV/Excel a la vez.",
+  "exportBulkProGetButton": "Obtener Pro",
   "exportBulkFormatBoth": "Ambos",
   "exportBulkManifestTitle": "Incluir manifiesto del paquete de entrega",
   "exportBulkManifestSubtitle": "Enumera las libretas seleccionadas, los archivos generados y el número de puntos.",

@@ -23,6 +23,7 @@
 /// | `quick_memo_used`         | `has_text`, `has_audio`                             | quick memo list notifier (saved memo) |
 /// | `peg_test_used`           | `action` (save/copy), `result` (pass/fail), `unit`  | peg test screen |
 /// | `pro_paywall_view`        | `source` (settings/project_banner/bulk_export/benchmark_location/profile_pdf) | settings Pro panel, bulk export lock, BM location panel |
+/// | `pro_paywall_open`        | `gate` (bulk_export/benchmark_location)             | the Pro purchase screen (settings Pro panel) opened from a locked feature's "Get Pro" button; logged instead of that screen's `pro_paywall_view`, which the gate already logged |
 /// | `pro_purchase_start`      | –                                                   | `PurchaseController.buyPro` |
 /// | `pro_purchase_success`    | `source` (purchase_flow/store_sync/restore)         | a Pro sale whose purchase flow was started on this device: `purchase_flow` = completed while the app was running (purchase stream); `store_sync` / `restore` = completed while the app was closed and found unacknowledged by the startup sync / Restore, within 7 days of the saved start (`pro_purchase_started`). Once per order ID (persisted) |
 /// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, only together with `pro_purchase_success`; value/currency = price saved when the purchase was started; skipped without an order ID (promo code) |
@@ -67,6 +68,7 @@ abstract final class AnalyticsEvents {
   static const quickMemoUsed = 'quick_memo_used';
   static const pegTestUsed = 'peg_test_used';
   static const proPaywallView = 'pro_paywall_view';
+  static const proPaywallOpen = 'pro_paywall_open';
   static const proPurchaseStart = 'pro_purchase_start';
   static const proPurchaseSuccess = 'pro_purchase_success';
   static const proPurchaseCancelled = 'pro_purchase_cancelled';
@@ -97,6 +99,7 @@ abstract final class AnalyticsEvents {
     quickMemoUsed,
     pegTestUsed,
     proPaywallView,
+    proPaywallOpen,
     proPurchaseStart,
     proPurchaseSuccess,
     proPurchaseCancelled,
@@ -135,6 +138,7 @@ abstract final class AnalyticsParams {
   static const hasAudio = 'has_audio';
   static const action = 'action';
   static const source = 'source';
+  static const gate = 'gate';
   static const reason = 'reason';
   static const success = 'success';
 
@@ -201,7 +205,8 @@ abstract final class AnalyticsValues {
   static const bm = 'bm';
   static const tbm = 'tbm';
 
-  // pro_paywall_view.source
+  // pro_paywall_view.source; bulk_export / benchmark_location are also
+  // pro_paywall_open.gate
   static const sourceSettings = 'settings';
   static const sourceProjectBanner = 'project_banner';
   static const sourceBulkExport = 'bulk_export';

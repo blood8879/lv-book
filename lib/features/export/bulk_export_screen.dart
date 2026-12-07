@@ -20,6 +20,7 @@ import '../pro/pro_providers.dart';
 import '../project/data/project_providers.dart';
 import '../review/review_providers.dart';
 import '../settings/misclosure_tolerance_repository.dart';
+import '../settings/settings_screen.dart';
 import 'bulk_export_service.dart';
 import '../../core/constants/app_constants.dart';
 
@@ -85,28 +86,42 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
       ),
       body: Column(
         children: [
-          if (!isPro)
-            ProPaywallImpression(
-              source: AnalyticsValues.sourceBulkExport,
-              // Not while the entitlement is still loading.
-              visible: adsRemoved == false,
-              child: _buildLockedBanner(),
-            ),
+          // One scroll view for the banner, format, options and books, so
+          // large text on a small phone scrolls instead of overflowing.
           Expanded(
-            child: Opacity(
-              opacity: isPro ? 1.0 : 0.5,
-              child: Column(
-                children: [
-                  _buildFormatSelector(),
-                  _buildPackageOptions(isPro),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        8,
-                        8,
-                        8,
-                        AppConstants.quickMemoFabClearance,
-                      ),
+            child: CustomScrollView(
+              key: const ValueKey('bulk-export-scroll'),
+              slivers: [
+                if (!isPro)
+                  SliverToBoxAdapter(
+                    child: ProPaywallImpression(
+                      source: AnalyticsValues.sourceBulkExport,
+                      // Not while the entitlement is still loading.
+                      visible: adsRemoved == false,
+                      child: _buildLockedBanner(canBuy: adsRemoved == false),
+                    ),
+                  ),
+                SliverOpacity(
+                  opacity: isPro ? 1.0 : 0.5,
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        _buildFormatSelector(),
+                        _buildPackageOptions(isPro),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverOpacity(
+                  opacity: isPro ? 1.0 : 0.5,
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      8,
+                      8,
+                      8,
+                      AppConstants.quickMemoFabClearance,
+                    ),
+                    sliver: SliverList.builder(
                       itemCount: widget.fieldBooks.length,
                       itemBuilder: (context, index) {
                         final fieldBook = widget.fieldBooks[index];
@@ -125,8 +140,8 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
                       },
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           SafeArea(
@@ -156,7 +171,9 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
     );
   }
 
-  Widget _buildLockedBanner() {
+  /// [canBuy]: the entitlement is known to be absent (not still loading).
+  /// The screen rebuilds unlocked when the user comes back with Pro.
+  Widget _buildLockedBanner({required bool canBuy}) {
     final colors = context.appColors;
     final l10n = context.l10n;
     return Container(
@@ -166,37 +183,65 @@ class _BulkExportScreenState extends ConsumerState<BulkExportScreen> {
         color: colors.darkSurface,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      // Button on its own full-width line: a narrow phone with large text
+      // would squeeze the text or overflow next to it.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.darkSurface2,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.lock_outline, color: colors.amber),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.darkSurface2,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.lock_outline, color: colors.amber),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.exportBulkProOnlyTitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.exportBulkProOnlyBody,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.exportBulkProOnlyTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.exportBulkProOnlyBody,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-              ],
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const ValueKey('bulk-export-get-pro'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF101010),
+            ),
+            onPressed: canBuy
+                ? () => openProPaywallFromGate(
+                    context,
+                    AnalyticsValues.sourceBulkExport,
+                  )
+                : null,
+            child: Text(
+              l10n.exportBulkProGetButton,
+              textAlign: TextAlign.center,
             ),
           ),
         ],
