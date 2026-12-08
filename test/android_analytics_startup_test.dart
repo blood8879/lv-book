@@ -20,5 +20,14 @@ void main() {
     ).readAsStringSync();
     expect(source, contains('setAnalyticsCollectionEnabled(false)'));
     expect(source, isNot(contains('setConsent')));
+    // Conditional, same inputs as Dart's holdCollectionAtStart.
+    expect(source, contains('if (holdCollectionAtStart())'));
+    for (final key in [
+      'IABTCF_gdprApplies',
+      'UMP_consentModeValues',
+      'IABTCF_PurposeConsents',
+    ]) {
+      expect(source, contains(key));
+    }
   });
 }

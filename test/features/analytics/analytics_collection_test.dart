@@ -176,6 +176,89 @@ void main() {
       expect(sink.calls, isEmpty);
     });
   });
+
+  group('holdCollectionAtStart (cross-check S3)', () {
+    bool hold({String? gdpr, String? purposes, String? mode}) =>
+        holdCollectionAtStart(
+          gdprApplies: gdpr,
+          purposeConsents: purposes,
+          consentModeValues: mode,
+        );
+
+    test('nothing stored (first install / update from 2.6.1): hold', () {
+      expect(hold(), isTrue);
+      expect(hold(gdpr: ''), isTrue);
+    });
+
+    test('GDPR does not apply: keep Firebase state', () {
+      expect(hold(gdpr: '0'), isFalse);
+    });
+
+    test('GDPR: hold unless analytics consent', () {
+      expect(hold(gdpr: '1', mode: '2221'), isFalse);
+      expect(hold(gdpr: '1', mode: '1112', purposes: '1111'), isTrue);
+      expect(hold(gdpr: '1', purposes: '1011'), isFalse);
+      expect(hold(gdpr: '1', mode: '3333', purposes: '0111'), isTrue);
+      expect(hold(gdpr: '1'), isTrue);
+    });
+  });
+
+  group('user properties and failures while undecided (cross-check N1/N3)', () {
+    Future<void> event(String name) =>
+        applier.dispatch(() async => sink.calls.add('event:$name'));
+    Future<void> property(String name, String value) =>
+        applier.dispatchUserProperty(
+          name,
+          () async => sink.calls.add('prop:$name=$value'),
+        );
+
+    test(
+      'past the cap the last property value is kept and sent first',
+      () async {
+        for (var i = 0; i < AnalyticsCollectionApplier.maxPending + 5; i++) {
+          await event('e$i');
+        }
+        await property('is_pro', 'false');
+        await property('is_pro', 'true');
+        expect(applier.droppedCount, 5);
+
+        await applier.setUserEnabled(true);
+        await applier.setConsentAllowed(true);
+        final sent = sink.calls
+            .where((c) => !c.startsWith('collection') && c != 'grant')
+            .toList();
+        expect(sent.first, 'prop:is_pro=true');
+        expect(sent.where((c) => c.startsWith('prop:')), ['prop:is_pro=true']);
+      },
+    );
+
+    test('decision off drops kept properties too', () async {
+      await property('is_pro', 'true');
+      await applier.setUserEnabled(true);
+      await applier.setConsentAllowed(false);
+      await applier.setConsentAllowed(true);
+      expect(sink.calls.where((c) => c.startsWith('prop:')), isEmpty);
+    });
+
+    test('a kept call that throws does not stop the rest', () async {
+      await event('a');
+      await applier.dispatch(() async => throw StateError('send failed'));
+      await event('b');
+      await applier.setUserEnabled(true);
+      await applier.setConsentAllowed(true);
+      expect(sink.calls.where((c) => c.startsWith('event:')), [
+        'event:a',
+        'event:b',
+      ]);
+    });
+
+    test('after the decision properties go out at once', () async {
+      await applier.setUserEnabled(true);
+      await applier.setConsentAllowed(true);
+      await property('is_pro', 'true');
+      expect(sink.calls.last, 'prop:is_pro=true');
+    });
+  });
 }
 
 class _Sink implements AnalyticsCollectionSink {

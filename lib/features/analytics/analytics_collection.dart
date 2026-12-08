@@ -27,6 +27,30 @@
 /// launch) they are lost with the session.
 library;
 
+/// Whether collection must be held off at process start, from what UMP
+/// stored in an earlier session (the same rule as `LvBookApplication`):
+/// - nothing stored yet (first install, or an update from 2.6.1, which had
+///   no UMP): hold;
+/// - GDPR applies (`IABTCF_gdprApplies` 1) without analytics consent
+///   (consent mode analytics digit 1, else TCF Purpose 1): hold;
+/// - otherwise (GDPR does not apply, or consent given): keep Firebase's
+///   persisted state, so its automatic session events (session_start,
+///   screen_view, user_engagement) are not lost before the UMP update.
+bool holdCollectionAtStart({
+  String? gdprApplies,
+  String? purposeConsents,
+  String? consentModeValues,
+}) {
+  if (gdprApplies == null || gdprApplies.isEmpty) return true;
+  if (gdprApplies != '1') return false;
+  final mode = consentModeValues;
+  if (mode != null && mode.length == 4) {
+    if (mode[3] == '1') return false;
+    if (mode[3] == '2') return true;
+  }
+  return !(purposeConsents ?? '').startsWith('1');
+}
+
 /// The two Firebase switches this decision uses (fake in tests).
 abstract interface class AnalyticsCollectionSink {
   /// `setConsent(analyticsStorageConsentGranted: true)`; ad signals untouched.
@@ -51,8 +75,16 @@ class AnalyticsCollectionApplier {
   bool? _consentAllowed;
   final _pending = <Future<void> Function()>[];
 
+  /// User properties kept while undecided: only the last value per name,
+  /// outside [maxPending], so a late `is_pro` is never lost to the cap.
+  final _pendingProperties = <String, Future<void> Function()>{};
+  int _dropped = 0;
+
   /// Calls waiting for the decision (tests).
   int get pendingCount => _pending.length;
+
+  /// Calls not kept because [maxPending] was reached (tests / debugging).
+  int get droppedCount => _dropped;
   bool _storageGranted = false;
   bool? _collecting;
 
@@ -102,7 +134,23 @@ class AnalyticsCollectionApplier {
   Future<void> dispatch(Future<void> Function() send) => _enqueue(() async {
     if (_collecting == true && _on) return send();
     if (_decidedOff) return;
-    if (_pending.length < maxPending) _pending.add(send);
+    if (_pending.length < maxPending) {
+      _pending.add(send);
+    } else {
+      _dropped++;
+    }
+  });
+
+  /// Like [dispatch] for a user property: while undecided only the last
+  /// value of [name] is kept (sent before the kept events, so they carry
+  /// it).
+  Future<void> dispatchUserProperty(
+    String name,
+    Future<void> Function() send,
+  ) => _enqueue(() async {
+    if (_collecting == true && _on) return send();
+    if (_decidedOff) return;
+    _pendingProperties[name] = send;
   });
 
   Future<void> _applyNow() async {
@@ -115,7 +163,8 @@ class AnalyticsCollectionApplier {
       if (_collecting != true) await _sink.setCollectionEnabled(true);
       _collecting = true;
       // What arrived before the decision, in order, now that FA records.
-      final waiting = List.of(_pending);
+      final waiting = [..._pendingProperties.values, ..._pending];
+      _pendingProperties.clear();
       _pending.clear();
       for (final send in waiting) {
         try {
@@ -129,6 +178,9 @@ class AnalyticsCollectionApplier {
       await _sink.setCollectionEnabled(false);
     }
     _collecting = false;
-    if (_decidedOff) _pending.clear();
+    if (_decidedOff) {
+      _pending.clear();
+      _pendingProperties.clear();
+    }
   }
 }
