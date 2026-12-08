@@ -2101,6 +2101,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quickMemoTitle => 'Nota rápida';
 
   @override
+  String get settingsAdPrivacySubtitle =>
+      'Revise o cambie sus opciones sobre los anuncios.';
+
+  @override
+  String get settingsAdPrivacyTitle => 'Privacidad de los anuncios';
+
+  @override
   String get settingsAdsRemovedActiveSubtitle =>
       'Su compra está aplicada; no se muestran anuncios.';
 

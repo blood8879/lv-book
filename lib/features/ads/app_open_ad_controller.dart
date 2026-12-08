@@ -35,6 +35,10 @@ enum AppOpenSkipReason {
   /// The user already left the start screen or the app is not in the
   /// foreground when the ad is ready.
   busy,
+
+  /// Ad consent (UMP) / the Mobile Ads SDK was not ready within the splash:
+  /// no ad was requested.
+  adsNotReady,
 }
 
 extension AppOpenSkipReasonAnalytics on AppOpenSkipReason {
@@ -47,6 +51,7 @@ extension AppOpenSkipReasonAnalytics on AppOpenSkipReason {
     AppOpenSkipReason.timeout => AnalyticsValues.timeout,
     AppOpenSkipReason.loadFailed => AnalyticsValues.loadFailed,
     AppOpenSkipReason.busy => AnalyticsValues.busy,
+    AppOpenSkipReason.adsNotReady => AnalyticsValues.adsNotReady,
   };
 }
 
@@ -184,17 +189,20 @@ class AppOpenAdController {
     }
   }
 
-  /// Loads the ad (at most [loadTimeout]) and shows it if [canShowNow].
-  /// Completes when the ad is closed (or skipped). Only after [decide]
-  /// returned null.
-  Future<bool> loadAndShow({void Function()? onShown}) async {
+  /// Loads the ad (at most [timeout], default [loadTimeout]) and shows it
+  /// if [canShowNow]. Completes when the ad is closed (or skipped). Only
+  /// after [decide] returned null and once ads may be requested.
+  Future<bool> loadAndShow({
+    Duration? timeout,
+    void Function()? onShown,
+  }) async {
     final loader = this.loader;
     if (loader == null) return false;
     try {
       final pending = loader.load();
       final AppOpenAdHandle ad;
       try {
-        ad = await pending.timeout(loadTimeout);
+        ad = await pending.timeout(timeout ?? loadTimeout);
       } on TimeoutException {
         // Never show late over content: drop the ad whenever it arrives.
         unawaited(pending.then((ad) => ad.dispose(), onError: (_) {}));
@@ -231,6 +239,10 @@ class AppOpenAdController {
       return false;
     }
   }
+
+  /// Logs that this launch's ad was skipped for [reason] (the caller did not
+  /// load it). Returns false.
+  bool skip(AppOpenSkipReason reason) => _skipped(reason);
 
   bool _skipped(AppOpenSkipReason reason) {
     final value = reason.analyticsValue;

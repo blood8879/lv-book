@@ -5,6 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/ads/ad_manager.dart';
 import '../../features/ads/ad_providers.dart';
+import '../../features/ads/ads_gate.dart';
 import '../../l10n/l10n.dart';
 
 /// Small native ad rendered as a card matching the app's Card tone.
@@ -108,6 +109,8 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard>
 
     final adsRemoved = ref.watch(adsRemovedProvider);
     if (adsRemoved.valueOrNull != false) return const SizedBox.shrink();
+    // No request before ad consent allows it (UMP) and the SDK is ready.
+    if (!ref.watch(adsReadyProvider)) return const SizedBox.shrink();
 
     final colors = context.appColors;
     _maybeLoad(adUnitId, Theme.of(context).brightness, colors);

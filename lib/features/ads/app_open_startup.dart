@@ -6,8 +6,10 @@
 /// ad is ready in that time it is shown over the splash, otherwise the app
 /// opens without an ad. Once the splash is gone (the app is in use) and on
 /// warm resumes there is never an app open ad. Launches that cannot show one
-/// (Pro, onboarding, the first launches after install, cooldown, no unit, ads
-/// SDK not initialized) get no splash either, so start-up is not slowed.
+/// (Pro, onboarding, the first launches after install, cooldown, no unit)
+/// get no splash either, so start-up is not slowed. Nothing is requested
+/// before [AdsGate] is ready (UMP consent allows ads and the Mobile Ads SDK
+/// is initialized); if it is not ready within the splash, no ad.
 library;
 
 import 'dart:async';
@@ -17,6 +19,7 @@ import 'package:flutter/widgets.dart';
 import '../analytics/analytics_service.dart';
 import 'ad_manager.dart';
 import 'ad_settings_repository.dart';
+import 'ads_gate.dart';
 import 'app_open_ad_controller.dart';
 
 /// The splash's maximum time; also the ad load timeout.
@@ -35,15 +38,18 @@ class AppOpenStartup {
   /// Null when this launch shows no splash and no app open ad.
   final AppOpenAdController? _controller;
 
+  /// Ad requests wait for it ([AdsGate.ready]).
+  final AdsGate _adsGate;
+
   /// Whether the splash currently covers the app. Starts true when
   /// [showsSplash]; set to false once the ad is closed or skipped.
   final ValueNotifier<bool> splashVisible;
 
-  AppOpenStartup._(this._controller)
+  AppOpenStartup._(this._controller, this._adsGate)
     : splashVisible = ValueNotifier(_controller != null);
 
   /// No splash, no app open ad (tests, other platforms, skipped launches).
-  factory AppOpenStartup.none() => AppOpenStartup._(null);
+  factory AppOpenStartup.none() => AppOpenStartup._(null, AdsGate.disabled());
 
   bool get showsSplash => _controller != null;
 
@@ -55,12 +61,14 @@ class AppOpenStartup {
   /// process; never throws and never requests an ad.
   static Future<AppOpenStartup> decide({
     required AnalyticsService analytics,
+    required AdsGate adsGate,
   }) async {
     if (_decidedThisProcess) return AppOpenStartup.none();
     _decidedThisProcess = true;
     if (!AdManager.supportsMobileAds) return AppOpenStartup.none();
     final unitId = AdManager.appOpenId;
     return decideWith(
+      adsGate: adsGate,
       (canShowNow) => AppOpenAdController(
         policy: AppOpenAdPolicy(store: AppSettingsAppOpenAdStore()),
         loader: unitId == null ? null : GoogleAppOpenAdLoader(unitId),
@@ -77,23 +85,20 @@ class AppOpenStartup {
   @visibleForTesting
   static Future<AppOpenStartup> decideWith(
     AppOpenAdController Function(bool Function() canShowNow) build, {
-    bool Function() isAdsReady = _sdkInitialized,
+    required AdsGate adsGate,
   }) async {
-    // No ad request (and no splash) before the Mobile Ads SDK finished
-    // initializing.
-    if (!isAdsReady()) return AppOpenStartup.none();
+    // Only local policy state is read here: the ad itself is requested in
+    // [run], and only once [adsGate] is ready (consent + SDK).
     try {
       late final AppOpenStartup startup;
       final controller = build(() => startup.canShowNow());
       final skip = await controller.decide().timeout(kAppOpenDecisionMax);
       if (skip != null) return AppOpenStartup.none();
-      return startup = AppOpenStartup._(controller);
+      return startup = AppOpenStartup._(controller, adsGate);
     } catch (_) {
       return AppOpenStartup.none();
     }
   }
-
-  static bool _sdkInitialized() => AdManager.isInitialized;
 
   /// The ad may still be shown: the splash covers the app and the app is
   /// in the foreground.
@@ -108,9 +113,9 @@ class AppOpenStartup {
   Timer? _preShowDeadline;
   AppLifecycleListener? _resumeListener;
 
-  /// Loads the ad (at most [kAppOpenSplashMax]) and shows it over the
-  /// splash, then removes the splash. Returns whether an ad was shown.
-  /// Runs once; never throws.
+  /// Waits for [AdsGate.ready], loads the ad and shows it over the splash
+  /// (all within [kAppOpenSplashMax]), then removes the splash. Returns
+  /// whether an ad was shown. Runs once; never throws.
   ///
   /// The splash never outlives the ad: it goes when everything before the
   /// ad appears takes longer than [kAppOpenPreShowMax], when the ad closes,
@@ -124,7 +129,17 @@ class AppOpenStartup {
       if (!_adOnScreen) _hideSplash();
     });
     try {
-      return await controller.loadAndShow(onShown: _onAdShown);
+      final clock = Stopwatch()..start();
+      // No request before ad consent (UMP) allows ads and the SDK is ready.
+      if (!await _adsGate.waitUntilReady(kAppOpenSplashMax)) {
+        return controller.skip(AppOpenSkipReason.adsNotReady);
+      }
+      final left = kAppOpenSplashMax - clock.elapsed;
+      if (left <= Duration.zero) {
+        return controller.skip(AppOpenSkipReason.timeout);
+      }
+      if (!canShowNow()) return controller.skip(AppOpenSkipReason.busy);
+      return await controller.loadAndShow(timeout: left, onShown: _onAdShown);
     } catch (_) {
       return false;
     } finally {

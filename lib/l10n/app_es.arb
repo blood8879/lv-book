@@ -575,6 +575,8 @@
   "quickMemoSavedMessage": "Nota guardada.",
   "quickMemoTextHint": "Escriba una nota (opcional)",
   "quickMemoTitle": "Nota rápida",
+  "settingsAdPrivacySubtitle": "Revise o cambie sus opciones sobre los anuncios.",
+  "settingsAdPrivacyTitle": "Privacidad de los anuncios",
   "settingsAdsRemovedActiveSubtitle": "Su compra está aplicada; no se muestran anuncios.",
   "settingsAdsRemovedChecking": "Comprobando la eliminación de anuncios",
   "settingsAdsRemovedCheckingSubtitle": "Consultando la tienda y la licencia local.",

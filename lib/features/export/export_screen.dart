@@ -17,6 +17,7 @@ import 'csv_exporter.dart';
 import 'xlsx_exporter.dart';
 import '../ads/ad_manager.dart';
 import '../ads/ad_providers.dart';
+import '../ads/ads_gate.dart';
 import '../ads/rewarded_unlock.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_providers.dart';
@@ -75,6 +76,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   Future<void> _loadInterstitialAd() async {
     if (!AdManager.supportsMobileAds) return;
+    // No request before ad consent allows it (UMP) and the SDK is ready.
+    if (!ref.read(adsReadyProvider)) return;
     final settings = ref.read(adSettingsRepositoryProvider);
     if (!await settings.canShowInterstitial()) return;
 

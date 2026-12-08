@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../l10n/l10n.dart';
 import '../ads/ad_providers.dart';
+import '../ads/ads_gate.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_providers.dart';
 import '../analytics/analytics_service.dart';
@@ -56,6 +57,10 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final adsRemovedAsync = ref.watch(adsRemovedProvider);
     final purchaseController = ref.watch(purchaseControllerProvider);
+    // Only where UMP requires it (EEA / UK / Switzerland).
+    final adPrivacyOptions = ref.watch(
+      adsGateProvider.select((gate) => gate.privacyOptionsRequired),
+    );
     // Select on the message serial: the ChangeNotifier instance is the same
     // object for previous/next, so comparing `previous.message` never fires.
     // Ads-removed state is refreshed app-wide by the controller itself.
@@ -222,9 +227,13 @@ class SettingsScreen extends ConsumerWidget {
               _SectionHeader(title: l10n.settingsFeedbackSection),
               const _RateAppTile(),
             ],
-            if (isAnalyticsSupportedPlatform) ...[
+            if (isAnalyticsSupportedPlatform || adPrivacyOptions) ...[
               _SectionHeader(title: l10n.settingsPrivacySection),
-              const _UsageStatsTile(),
+              if (adPrivacyOptions) ...[
+                const _AdPrivacyOptionsTile(),
+                if (isAnalyticsSupportedPlatform) const SizedBox(height: 8),
+              ],
+              if (isAnalyticsSupportedPlatform) const _UsageStatsTile(),
             ],
           ],
         ),
@@ -446,6 +455,31 @@ class _RateAppTile extends ConsumerWidget {
           }
         }
       },
+    );
+  }
+}
+
+/// Google's ad privacy options form (UMP), shown only when UMP requires it
+/// so users in regulated regions can review or withdraw their ad consent.
+/// Ads stop at once when consent is withdrawn.
+class _AdPrivacyOptionsTile extends ConsumerWidget {
+  const _AdPrivacyOptionsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
+    final l10n = context.l10n;
+    return ListTile(
+      key: const ValueKey('ad-privacy-options'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.line),
+      ),
+      tileColor: colors.panel,
+      leading: const Icon(Icons.privacy_tip_outlined),
+      title: Text(l10n.settingsAdPrivacyTitle),
+      subtitle: Text(l10n.settingsAdPrivacySubtitle),
+      onTap: () => ref.read(adsGateProvider).showPrivacyOptions(),
     );
   }
 }

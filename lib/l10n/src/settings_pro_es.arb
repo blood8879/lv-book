@@ -123,6 +123,8 @@
   "settingsPrivacySection": "Privacidad",
   "settingsUsageStatsTitle": "Enviar estadísticas de uso",
   "settingsUsageStatsSubtitle": "Envía estadísticas de uso anónimas para mejorar la app. Nunca se envían los datos de levantamiento que usted introduce.",
+  "settingsAdPrivacyTitle": "Privacidad de los anuncios",
+  "settingsAdPrivacySubtitle": "Revise o cambie sus opciones sobre los anuncios.",
   "settingsToolsSection": "Herramientas",
   "settingsToleranceModeDistance": "K·√L",
   "settingsToleranceDistanceSummary": "{value} {unit} × √L (L = longitud del itinerario, {routeUnit})",

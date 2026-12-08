@@ -1,0 +1,165 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'ad_consent.dart';
+import 'ad_manager.dart';
+
+/// The single switch for every ad request (banner, native, interstitial,
+/// rewarded, app open): [ready] is true only after UMP said ads may be
+/// requested and the Mobile Ads SDK finished initializing. While it is
+/// false nothing requests an ad.
+///
+/// Order (Google's UMP guidance), every launch:
+/// 1. [AdConsent.requestUpdate];
+/// 2. right after it, if [AdConsent.canRequestAds] is already true
+///    (consent from an earlier launch, or no consent needed in this region),
+///    initialize the SDK at once;
+/// 3. [AdConsent.showFormIfRequired], then check [AdConsent.canRequestAds]
+///    again and initialize if it became true; if it is false, no requests.
+///
+/// The app keeps no consent cache of its own: before step 1 finishes
+/// nothing is initialized or requested. A failed update leaves the decision
+/// to the UMP SDK's own stored state ([AdConsent.canRequestAds]), as
+/// Google's samples do; without earlier consent that is false.
+class AdsGate extends ChangeNotifier {
+  final AdConsent? _consent;
+  final Future<void> Function() _initializeSdk;
+
+  AdsGate({required AdConsent consent, Future<void> Function()? initializeSdk})
+    : _consent = consent,
+      _initializeSdk = initializeSdk ?? AdManager.initialize;
+
+  /// Never ready: platforms without ads, and tests that do not opt in.
+  AdsGate.disabled() : _consent = null, _initializeSdk = _noInit;
+
+  static Future<void> _noInit() async {}
+
+  bool _ready = false;
+  bool _sdkInitialized = false;
+  bool _privacyOptionsRequired = false;
+  bool _disposed = false;
+  Future<void>? _starting;
+  Future<void>? _initializing;
+
+  /// Ads may be requested now.
+  bool get ready => _ready;
+
+  /// Settings shows the privacy options entry.
+  bool get privacyOptionsRequired => _privacyOptionsRequired;
+
+  /// Runs the consent flow once per process (later calls share it). Never
+  /// throws.
+  Future<void> start() => _starting ??= _start();
+
+  Future<void> _start() async {
+    final consent = _consent;
+    if (consent == null) return;
+    try {
+      final updated = await consent.requestUpdate();
+      if (await consent.canRequestAds()) await _initialize();
+      if (updated) await consent.showFormIfRequired();
+      await _apply(await consent.canRequestAds());
+      await _refreshPrivacyOptions();
+    } catch (error) {
+      debugPrint('Ad consent failed: $error');
+    }
+  }
+
+  /// The privacy options form (Settings). Afterwards ads follow the new
+  /// choice: requests stop at once when consent was withdrawn.
+  Future<void> showPrivacyOptions() async {
+    final consent = _consent;
+    if (consent == null) return;
+    try {
+      await consent.showPrivacyOptions();
+      await _apply(await consent.canRequestAds());
+      await _refreshPrivacyOptions();
+    } catch (error) {
+      debugPrint('Ad privacy options failed: $error');
+    }
+  }
+
+  /// Completes with [ready] as soon as it is true, or with false after
+  /// [timeout].
+  Future<bool> waitUntilReady(Duration timeout) {
+    if (_ready) return Future.value(true);
+    final done = Completer<bool>();
+    late final Timer timer;
+    void listener() {
+      if (_ready && !done.isCompleted) {
+        timer.cancel();
+        removeListener(listener);
+        done.complete(true);
+      }
+    }
+
+    timer = Timer(timeout, () {
+      if (_disposed) return;
+      removeListener(listener);
+      if (!done.isCompleted) done.complete(_ready);
+    });
+    addListener(listener);
+    return done.future;
+  }
+
+  Future<void> _apply(bool allowed) async {
+    if (allowed) {
+      await _initialize();
+    } else {
+      _setReady(false);
+    }
+  }
+
+  Future<void> _initialize() async {
+    if (!_sdkInitialized) {
+      await (_initializing ??= _runInitialize());
+    }
+    if (_sdkInitialized) _setReady(true);
+  }
+
+  Future<void> _runInitialize() async {
+    try {
+      await _initializeSdk();
+      _sdkInitialized = true;
+    } catch (error) {
+      debugPrint('Mobile Ads init failed: $error');
+      _initializing = null;
+    }
+  }
+
+  Future<void> _refreshPrivacyOptions() async {
+    final required = await _consent?.privacyOptionsRequired() ?? false;
+    if (required == _privacyOptionsRequired) return;
+    _privacyOptionsRequired = required;
+    _notify();
+  }
+
+  void _setReady(bool value) {
+    if (_ready == value) return;
+    _ready = value;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// The app's [AdsGate]. Overridden in `main` with the UMP-backed gate; the
+/// default never allows ads (tests, platforms without ads).
+final adsGateProvider = ChangeNotifierProvider<AdsGate>(
+  (ref) => AdsGate.disabled(),
+);
+
+/// Whether ads may be requested now (see [AdsGate.ready]).
+final adsReadyProvider = Provider<bool>(
+  (ref) => ref.watch(adsGateProvider).ready,
+);

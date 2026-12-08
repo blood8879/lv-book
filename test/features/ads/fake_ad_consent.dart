@@ -1,0 +1,75 @@
+import 'dart:async';
+
+import 'package:lv_book/features/ads/ad_consent.dart';
+import 'package:lv_book/features/ads/ads_gate.dart';
+
+/// Scripted UMP: what [canRequestAds] answers before / after the update and
+/// after the form, and a log of the calls in order.
+class FakeAdConsent implements AdConsent {
+  FakeAdConsent({
+    this.updateSucceeds = true,
+    this.allowedAfterUpdate = true,
+    bool? allowedAfterForm,
+    this.allowedAfterOptions,
+    this.optionsRequired = false,
+  }) : allowedAfterForm = allowedAfterForm ?? allowedAfterUpdate;
+
+  bool updateSucceeds;
+  bool allowedAfterUpdate;
+  bool allowedAfterForm;
+  bool? allowedAfterOptions;
+  bool optionsRequired;
+
+  /// When set, the update waits for it (slow network).
+  Completer<void>? updateGate;
+
+  /// When set, the form stays open until it completes.
+  Completer<void>? formGate;
+
+  final calls = <String>[];
+  var _stage = 0; // 0 before update, 1 after update, 2 after form, 3 options
+
+  @override
+  Future<bool> requestUpdate() async {
+    calls.add('update');
+    final gate = updateGate;
+    if (gate != null) await gate.future;
+    _stage = 1;
+    return updateSucceeds;
+  }
+
+  @override
+  Future<void> showFormIfRequired() async {
+    calls.add('form');
+    final gate = formGate;
+    if (gate != null) await gate.future;
+    _stage = 2;
+  }
+
+  @override
+  Future<bool> canRequestAds() async {
+    calls.add('canRequestAds');
+    return switch (_stage) {
+      0 => false,
+      1 => allowedAfterUpdate,
+      2 => allowedAfterForm,
+      _ => allowedAfterOptions ?? allowedAfterForm,
+    };
+  }
+
+  @override
+  Future<bool> privacyOptionsRequired() async => optionsRequired;
+
+  @override
+  Future<void> showPrivacyOptions() async {
+    calls.add('options');
+    _stage = 3;
+  }
+}
+
+/// A gate whose consent allowed ads and whose SDK "initialized".
+Future<AdsGate> readyAdsGate() async {
+  final gate = AdsGate(consent: FakeAdConsent(), initializeSdk: () async {});
+  await gate.start();
+  return gate;
+}

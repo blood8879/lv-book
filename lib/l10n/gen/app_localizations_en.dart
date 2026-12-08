@@ -2083,6 +2083,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickMemoTitle => 'Quick memo';
 
   @override
+  String get settingsAdPrivacySubtitle =>
+      'Review or change your choices for ads.';
+
+  @override
+  String get settingsAdPrivacyTitle => 'Ad privacy settings';
+
+  @override
   String get settingsAdsRemovedActiveSubtitle =>
       'Your purchase is applied, so no ads are shown.';
 

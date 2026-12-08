@@ -3550,6 +3550,18 @@ abstract class AppLocalizations {
   /// **'Quick memo'**
   String get quickMemoTitle;
 
+  /// Subtitle of the ad privacy settings entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Review or change your choices for ads.'**
+  String get settingsAdPrivacySubtitle;
+
+  /// Settings entry that opens Google's ad consent (privacy options) form; shown only where consent is required (EEA, UK, Switzerland).
+  ///
+  /// In en, this message translates to:
+  /// **'Ad privacy settings'**
+  String get settingsAdPrivacyTitle;
+
   /// No description provided for @settingsAdsRemovedActiveSubtitle.
   ///
   /// In en, this message translates to:

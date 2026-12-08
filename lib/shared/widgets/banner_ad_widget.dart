@@ -4,6 +4,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../features/ads/ad_manager.dart';
 import '../../features/ads/ad_providers.dart';
+import '../../features/ads/ads_gate.dart';
 
 /// Banner ad for [Scaffold.bottomNavigationBar].
 ///
@@ -126,6 +127,8 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
 
     final adsRemoved = ref.watch(adsRemovedProvider);
     if (adsRemoved.valueOrNull != false) return const SizedBox.shrink();
+    // No request before ad consent allows it (UMP) and the SDK is ready.
+    if (!ref.watch(adsReadyProvider)) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
