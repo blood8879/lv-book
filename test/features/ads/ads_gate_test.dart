@@ -61,13 +61,39 @@ void main() {
       expect(g.ready, isTrue);
     });
 
-    test('consent refused: never initialized, never ready', () async {
+    test('no choice yet (UMP REQUIRED: canRequestAds false): never '
+        'initialized, never ready', () async {
       final g = gate(FakeAdConsent(allowedAfterUpdate: false));
       await g.start();
 
       expect(calls, isNot(contains('init')));
       expect(g.ready, isFalse);
     });
+
+    test('"Do not consent" in the form: UMP status OBTAINED, canRequestAds '
+        'true, so ads are still requested (Google serves non-personalised / '
+        'limited ads from the TCF string)', () async {
+      // Scripted like UMP: before the form no choice (false), after the
+      // refusal OBTAINED (true).
+      final g = gate(
+        FakeAdConsent(allowedAfterUpdate: false, allowedAfterForm: true),
+      );
+      await g.start();
+      expect(g.ready, isTrue);
+      expect(calls, contains('init'));
+    });
+
+    test(
+      'refusing in the privacy options keeps ads on (still OBTAINED)',
+      () async {
+        final g = gate(
+          FakeAdConsent(optionsRequired: true, allowedAfterOptions: true),
+        );
+        await g.start();
+        await g.showPrivacyOptions();
+        expect(g.ready, isTrue);
+      },
+    );
 
     test(
       'nothing before the update completes (no app consent cache)',
@@ -153,7 +179,8 @@ void main() {
       expect(hidden.privacyOptionsRequired, isFalse);
     });
 
-    test('withdrawing consent stops ads at once', () async {
+    test('UMP no longer allowing requests after the options form stops new '
+        'requests', () async {
       final g = gate(
         FakeAdConsent(optionsRequired: true, allowedAfterOptions: false),
       );
@@ -260,7 +287,7 @@ void main() {
       expect(pluginCalls, greaterThan(0));
     });
 
-    testWidgets('consent withdrawn: the slots empty and stop requesting', (
+    testWidgets('canRequestAds turning false: the slots stop requesting', (
       tester,
     ) async {
       final g = gate(

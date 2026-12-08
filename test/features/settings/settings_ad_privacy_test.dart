@@ -58,7 +58,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(consent.calls, contains('options'));
-    expect(gate.ready, isFalse, reason: 'consent withdrawn: ads stop');
+    // The gate follows canRequestAds after the form (scripted false here).
+    expect(gate.ready, isFalse);
   });
 
   testWidgets('not required: no entry', (tester) async {

@@ -19,6 +19,15 @@ import 'ad_manager.dart';
 /// 3. [AdConsent.showFormIfRequired], then check [AdConsent.canRequestAds]
 ///    again and initialize if it became true; if it is false, no requests.
 ///
+/// What [AdConsent.canRequestAds] means (UMP): true when the consent status
+/// is NOT_REQUIRED (outside the regulated regions) or OBTAINED, i.e. the
+/// user has made a choice in the form, **including "Do not consent"** or
+/// withdrawing personalised ads in the privacy options. Ads are then still
+/// requested; Google picks non-personalised or limited ads from the IAB TCF
+/// string UMP stored. It is false while no choice exists yet (REQUIRED /
+/// UNKNOWN), and only then does this gate keep every request off. So a
+/// refusal does not by itself guarantee zero ad requests.
+///
 /// The app keeps no consent cache of its own: before step 1 finishes
 /// nothing is initialized or requested. A failed update leaves the decision
 /// to the UMP SDK's own stored state ([AdConsent.canRequestAds]), as
@@ -67,8 +76,11 @@ class AdsGate extends ChangeNotifier {
     }
   }
 
-  /// The privacy options form (Settings). Afterwards ads follow the new
-  /// choice: requests stop at once when consent was withdrawn.
+  /// The privacy options form (Settings). Afterwards [ready] follows
+  /// [AdConsent.canRequestAds] again: new requests stop only if UMP no
+  /// longer allows them. Refusing or withdrawing consent there normally
+  /// keeps the status OBTAINED, so requests continue and Google serves
+  /// non-personalised or limited ads per the updated TCF string.
   Future<void> showPrivacyOptions() async {
     final consent = _consent;
     if (consent == null) return;

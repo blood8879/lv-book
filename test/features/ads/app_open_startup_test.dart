@@ -375,7 +375,9 @@ void main() {
       expect(splash, findsNothing);
     });
 
-    testWidgets('consent refused: no request', (tester) async {
+    testWidgets('UMP not allowing requests (no choice yet): no request', (
+      tester,
+    ) async {
       final gate = AdsGate(
         consent: FakeAdConsent(allowedAfterUpdate: false),
         initializeSdk: () async {},
