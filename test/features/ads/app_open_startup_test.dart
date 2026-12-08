@@ -34,22 +34,45 @@ class _MemoryStore implements AppOpenAdStore {
 }
 
 /// An ad that stays on screen until [close]. With [appears] false it never
-/// reports being on screen (SDK without the shown callback).
+/// reports being on screen (SDK without the shown callback) and, like the
+/// Google handle's watchdog, gives up after the given show timeout. With
+/// [appearAfter] it appears late.
 class _FakeAd implements AppOpenAdHandle {
   int shows = 0;
   bool disposed = false;
   bool appears = true;
+  Duration? appearAfter;
   Completer<void>? _open;
+
+  /// The show timeout the controller passed.
+  Duration? lastShowTimeout;
 
   /// App lifecycle when show() was called (must be resumed).
   AppLifecycleState? stateAtShow;
 
   @override
-  Future<void> show({void Function()? onShown}) {
+  Future<void> show({void Function()? onShown, Duration? showTimeout}) {
     shows++;
+    lastShowTimeout = showTimeout;
     stateAtShow = WidgetsBinding.instance.lifecycleState;
-    if (appears) onShown?.call();
-    return (_open = Completer<void>()).future;
+    final open = _open = Completer<void>();
+    final shown = Completer<void>();
+    final late = appearAfter;
+    if (appears && late == null) {
+      shown.complete();
+      onShown?.call();
+    } else if (appears) {
+      Timer(late!, () {
+        if (shown.isCompleted || open.isCompleted || disposed) return;
+        shown.complete();
+        onShown?.call();
+      });
+    }
+    return waitForAdClosed(
+      shown: shown.future,
+      closed: open.future,
+      showTimeout: showTimeout ?? appOpenShowTimeout,
+    );
   }
 
   void close() => _open?.complete();
@@ -345,6 +368,59 @@ void main() {
     expect(ad.disposed, isTrue);
   });
 
+  group('cross-check S4 (show called near the deadline)', () {
+    testWidgets('after show() the deadline does not remove the splash; the '
+        'ad may only take the time left until it', (tester) async {
+      final ad = _FakeAd()..appears = false;
+      final startup = await decide(
+        _FakeLoader(
+          () => Future.delayed(const Duration(milliseconds: 1900), () => ad),
+        ),
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 1950));
+      expect(ad.shows, 1);
+      // 2.5 s deadline - 1.9 s already used.
+      expect(ad.lastShowTimeout, const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 500)); // 2.45 s
+      expect(splash, findsOneWidget, reason: 'show pending: splash stays');
+      await tester.pump(const Duration(milliseconds: 100)); // 2.55 s
+      expect(splash, findsNothing, reason: 'show given up at the deadline');
+      expect(ad.disposed, isTrue);
+    });
+
+    testWidgets('an ad that would appear after the deadline is given up '
+        'first (never over the app)', (tester) async {
+      final ad = _FakeAd()..appearAfter = const Duration(milliseconds: 700);
+      final startup = await decide(
+        _FakeLoader(
+          () => Future.delayed(const Duration(milliseconds: 1900), () => ad),
+        ),
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 2550));
+      expect(splash, findsNothing);
+      await tester.pump(const Duration(milliseconds: 200)); // 2.75 s
+      // Given up (and disposed) at the deadline, before it could appear;
+      // a late callback no longer touches the splash.
+      expect(ad.disposed, isTrue);
+      expect(startup.splashVisible.value, isFalse);
+    });
+
+    testWidgets('plenty of time left: the watchdog is the usual 1 s', (
+      tester,
+    ) async {
+      final ad = _FakeAd();
+      final startup = await decide(_FakeLoader(() async => ad));
+      await pumpApp(tester, startup);
+      await tester.pump();
+      await tester.pump();
+      expect(ad.lastShowTimeout, appOpenShowTimeout);
+      ad.close();
+      await tester.pump();
+    });
+  });
+
   group('cross-check S1/S2', () {
     testWidgets('S1: leaving during the Pro check never calls show', (
       tester,
@@ -473,7 +549,7 @@ class _ThrowingAd implements AppOpenAdHandle {
   bool disposed = false;
 
   @override
-  Future<void> show({void Function()? onShown}) =>
+  Future<void> show({void Function()? onShown, Duration? showTimeout}) =>
       Future.error(TimeoutException('not shown'));
 
   @override

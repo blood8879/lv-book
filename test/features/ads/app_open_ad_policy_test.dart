@@ -21,7 +21,7 @@ class FakeAppOpenAd implements AppOpenAdHandle {
   bool disposed = false;
 
   @override
-  Future<void> show({void Function()? onShown}) async {
+  Future<void> show({void Function()? onShown, Duration? showTimeout}) async {
     shows++;
     onShown?.call();
   }

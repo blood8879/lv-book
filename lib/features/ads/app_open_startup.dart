@@ -12,6 +12,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../analytics/analytics_service.dart';
@@ -105,6 +106,8 @@ class AppOpenStartup {
 
   bool _ran = false;
   bool _adOnScreen = false;
+  bool _showCalled = false;
+  Stopwatch? _clock;
   Timer? _preShowDeadline;
   AppLifecycleListener? _resumeListener;
 
@@ -112,19 +115,27 @@ class AppOpenStartup {
   /// splash, then removes the splash. Returns whether an ad was shown.
   /// Runs once; never throws.
   ///
-  /// The splash never outlives the ad: it goes when everything before the
-  /// ad appears takes longer than [kAppOpenPreShowMax], when the ad closes,
-  /// and when the app comes back to the foreground after the ad was on
-  /// screen (in case the SDK never reports the dismissal).
+  /// The splash never outlives the ad: it goes when the ad was not shown
+  /// within [kAppOpenPreShowMax], when the ad closes, and when the app comes
+  /// back to the foreground after the ad was on screen (in case the SDK never
+  /// reports the dismissal). Once show() was called the deadline no longer
+  /// removes the splash (the ad would then appear over the app); instead
+  /// show() may only wait for the ad to appear until the deadline (at most
+  /// [appOpenShowTimeout]), then it is given up and the splash goes.
   Future<bool> run() async {
     final controller = _controller;
     if (controller == null || _ran) return false;
     _ran = true;
+    // package:clock: real time in the app, fake time in widget tests.
+    _clock = clock.stopwatch()..start();
     _preShowDeadline = Timer(kAppOpenPreShowMax, () {
-      if (!_adOnScreen) _hideSplash();
+      if (!_adOnScreen && !_showCalled) _hideSplash();
     });
     try {
-      return await controller.loadAndShow(onShown: _onAdShown);
+      return await controller.loadAndShow(
+        onShown: _onAdShown,
+        showTimeout: _showTimeoutNow,
+      );
     } catch (_) {
       return false;
     } finally {
@@ -132,7 +143,19 @@ class AppOpenStartup {
     }
   }
 
+  /// Called right before show(): from now on the deadline leaves the
+  /// splash alone, and the ad may take only the time left until it.
+  Duration _showTimeoutNow() {
+    _showCalled = true;
+    final left = kAppOpenPreShowMax - (_clock?.elapsed ?? Duration.zero);
+    if (left <= Duration.zero) return const Duration(milliseconds: 1);
+    return left < appOpenShowTimeout ? left : appOpenShowTimeout;
+  }
+
   void _onAdShown() {
+    // A callback after the show was given up (splash already gone) changes
+    // nothing here.
+    if (!splashVisible.value) return;
     _adOnScreen = true;
     _preShowDeadline?.cancel();
     // The ad is a separate activity; when it is gone the app resumes.
