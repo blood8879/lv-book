@@ -415,6 +415,39 @@ void main() {
     });
   });
 
+  group('cross-check S5 (ads stop while the ad loads)', () {
+    testWidgets('allowed from the stored state, then not allowed after the '
+        'update: the late ad is dropped, never shown', (tester) async {
+      final consent = FakeAdConsent(
+        allowedBeforeUpdate: true,
+        allowedAfterUpdate: false,
+        allowedAfterForm: false,
+      )..updateGate = Completer<void>();
+      final gate = AdsGate(consent: consent, initializeSdk: () async {});
+      unawaited(gate.start());
+      await tester.pump();
+      expect(gate.ready, isTrue);
+
+      final ad = _FakeAd();
+      final startup = await decide(
+        _FakeLoader(
+          () => Future.delayed(const Duration(milliseconds: 500), () => ad),
+        ),
+        adsGate: gate,
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 200));
+      consent.updateGate!.complete();
+      await tester.pump();
+      expect(gate.ready, isFalse);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(ad.shows, 0);
+      expect(ad.disposed, isTrue);
+      expect(splash, findsNothing);
+    });
+  });
+
   group('cross-check S4 (show called near the deadline)', () {
     testWidgets('after show() the deadline does not remove the splash; the '
         'ad may only take the time left until it', (tester) async {

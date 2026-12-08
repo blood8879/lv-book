@@ -47,11 +47,43 @@ void main() {
       isFalse,
     );
   });
+
+  group('show (cross-check: ready re-checked before show)', () {
+    Future<(bool, int, int)> show({
+      required bool ready,
+      required bool cap,
+    }) async {
+      var shows = 0;
+      var disposals = 0;
+      final shown = await showExportInterstitialIfAllowed(
+        adsReady: () => ready,
+        settings: _Settings(capAllows: cap),
+        show: () async => shows++,
+        dispose: () async => disposals++,
+      );
+      return (shown, shows, disposals);
+    }
+
+    test('ads no longer allowed since the load: disposed, not shown', () async {
+      expect(await show(ready: false, cap: true), (false, 0, 1));
+    });
+
+    test('allowed and within the cap: shown', () async {
+      expect(await show(ready: true, cap: true), (true, 1, 0));
+    });
+
+    test('cap reached: disposed', () async {
+      expect(await show(ready: true, cap: false), (false, 0, 1));
+    });
+  });
 }
 
 class _Settings extends AdSettingsRepository {
   final bool capAllows;
   int capReads = 0;
+
+  @override
+  Future<void> recordInterstitialShown({DateTime? now}) async {}
 
   _Settings({required this.capAllows});
 

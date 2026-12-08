@@ -105,6 +105,9 @@ class AppOpenStartup {
   /// in the foreground.
   bool canShowNow() {
     if (!splashVisible.value) return false;
+    // Ads may have stopped meanwhile (UMP no longer allows them after the
+    // consent update): a late ad is then dropped, never shown.
+    if (!_adsGate.ready) return false;
     final state = WidgetsBinding.instance.lifecycleState;
     return state == null || state == AppLifecycleState.resumed;
   }

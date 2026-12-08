@@ -76,6 +76,8 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
       final size =
           await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
       if (size == null || !mounted) return;
+      // Ads may have stopped during the size lookup.
+      if (!ref.read(adsReadyProvider)) return;
 
       final ad = BannerAd(
         adUnitId: widget.adUnitId,
@@ -114,6 +116,19 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
     }
   }
 
+  /// Drops the loaded banner (after this frame, when its AdWidget is gone)
+  /// so it neither stays in memory nor refreshes; a later [_maybeLoad]
+  /// requests a new one.
+  void _releaseAd() {
+    final ad = _bannerAd;
+    _bannerAd = null;
+    _isLoaded = false;
+    _requestedWidth = null;
+    if (ad != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => ad.dispose());
+    }
+  }
+
   @override
   void dispose() {
     _bannerAd?.dispose();
@@ -127,8 +142,12 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
 
     final adsRemoved = ref.watch(adsRemovedProvider);
     if (adsRemoved.valueOrNull != false) return const SizedBox.shrink();
-    // No request before ad consent allows it (UMP) and the SDK is ready.
-    if (!ref.watch(adsReadyProvider)) return const SizedBox.shrink();
+    // No request before ad consent allows it (UMP) and the SDK is ready;
+    // when ads stop, a loaded banner is released too.
+    if (!ref.watch(adsReadyProvider)) {
+      _releaseAd();
+      return const SizedBox.shrink();
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

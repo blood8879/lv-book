@@ -47,6 +47,26 @@ Future<bool> mayRequestExportInterstitial({
   return settings.canShowInterstitial();
 }
 
+/// Shows the loaded export interstitial only if ads are still allowed
+/// ([adsReady]: consent / SDK state may have changed since it was loaded)
+/// and the daily cap allows it; otherwise disposes it. Returns whether it
+/// was shown.
+@visibleForTesting
+Future<bool> showExportInterstitialIfAllowed({
+  required bool Function() adsReady,
+  required AdSettingsRepository settings,
+  required Future<void> Function() show,
+  required Future<void> Function() dispose,
+}) async {
+  if (!adsReady() || !await settings.canShowInterstitial()) {
+    await dispose();
+    return false;
+  }
+  await settings.recordInterstitialShown();
+  await show();
+  return true;
+}
+
 class ExportScreen extends ConsumerStatefulWidget {
   final FieldBook fieldBook;
   final List<Measurement> measurements;
@@ -140,23 +160,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Future<void> _showInterstitialAd() async {
     final ad = _interstitialAd;
     if (ad == null) return;
-    // Consent / SDK state may have changed since the ad was loaded.
-    if (!ref.read(adsReadyProvider)) {
-      await ad.dispose();
-      _interstitialAd = null;
-      return;
-    }
-
-    final settings = ref.read(adSettingsRepositoryProvider);
-    if (!await settings.canShowInterstitial()) {
-      await ad.dispose();
-      _interstitialAd = null;
-      return;
-    }
-
-    await settings.recordInterstitialShown();
-    await ad.show();
     _interstitialAd = null;
+    await showExportInterstitialIfAllowed(
+      adsReady: () => ref.read(adsReadyProvider),
+      settings: ref.read(adSettingsRepositoryProvider),
+      show: ad.show,
+      dispose: ad.dispose,
+    );
   }
 
   /// Review first, then the interstitial (see

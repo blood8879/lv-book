@@ -385,6 +385,25 @@ void main() {
       expect(methods.where((m) => m.startsWith('load')), isEmpty);
     });
 
+    testWidgets('canRequestAds turning false: loaded ads are disposed', (
+      tester,
+    ) async {
+      final g = gate(
+        FakeAdConsent(optionsRequired: true, allowedAfterOptions: false),
+      );
+      await g.start();
+      await tester.pumpWidget(ads(g));
+      await tester.pump();
+      expect(methods, contains('loadNativeAd'));
+      methods.clear();
+
+      await g.showPrivacyOptions();
+      await tester.pump();
+      await tester.pump();
+
+      expect(methods, contains('disposeAd'));
+    });
+
     test('rewarded loader only once ads are ready', () async {
       final notReady = gate(FakeAdConsent(allowedAfterUpdate: false));
       await notReady.start();

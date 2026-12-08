@@ -93,6 +93,18 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard>
     ad.load();
   }
 
+  /// Drops the loaded native ad (after this frame, when its AdWidget is
+  /// gone); a later [_maybeLoad] requests a new one.
+  void _releaseAd() {
+    final ad = _nativeAd;
+    _nativeAd = null;
+    _isLoaded = false;
+    _requestedBrightness = null;
+    if (ad != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => ad.dispose());
+    }
+  }
+
   @override
   void dispose() {
     _nativeAd?.dispose();
@@ -109,8 +121,12 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard>
 
     final adsRemoved = ref.watch(adsRemovedProvider);
     if (adsRemoved.valueOrNull != false) return const SizedBox.shrink();
-    // No request before ad consent allows it (UMP) and the SDK is ready.
-    if (!ref.watch(adsReadyProvider)) return const SizedBox.shrink();
+    // No request before ad consent allows it (UMP) and the SDK is ready;
+    // when ads stop, a loaded ad is released too.
+    if (!ref.watch(adsReadyProvider)) {
+      _releaseAd();
+      return const SizedBox.shrink();
+    }
 
     final colors = context.appColors;
     _maybeLoad(adUnitId, Theme.of(context).brightness, colors);
