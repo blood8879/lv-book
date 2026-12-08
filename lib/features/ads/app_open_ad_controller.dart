@@ -296,6 +296,25 @@ class GoogleAppOpenAdLoader implements AppOpenAdLoader {
   }
 }
 
+/// How long a shown ad may take to actually appear
+/// (`onAdShowedFullScreenContent`) before the start-up gives up on it, so
+/// the splash never stays up waiting for an ad that will not come.
+const Duration appOpenShowTimeout = Duration(seconds: 3);
+
+/// Completes when the ad is closed. Throws [TimeoutException] when it did
+/// not appear within [showTimeout] (or the error of a failed show).
+Future<void> waitForAdClosed({
+  required Future<void> shown,
+  required Future<void> closed,
+  Duration showTimeout = appOpenShowTimeout,
+}) async {
+  // A failed show completes both with an error; read [closed] so its error
+  // is never unhandled when [shown] wins.
+  unawaited(closed.catchError((_) {}));
+  await Future.any([shown, closed]).timeout(showTimeout);
+  await closed;
+}
+
 class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
   final AppOpenAd _ad;
   bool _disposed = false;
@@ -304,8 +323,12 @@ class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
 
   @override
   Future<void> show() {
+    final shown = Completer<void>();
     final closed = Completer<void>();
     _ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        if (!shown.isCompleted) shown.complete();
+      },
       onAdDismissedFullScreenContent: (_) {
         if (!closed.isCompleted) closed.complete();
       },
@@ -314,7 +337,7 @@ class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
       },
     );
     _ad.show();
-    return closed.future;
+    return waitForAdClosed(shown: shown.future, closed: closed.future);
   }
 
   @override

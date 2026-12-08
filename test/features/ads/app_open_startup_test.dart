@@ -251,4 +251,79 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(loader.loads, 0);
   });
+
+  group('show watchdog (Google ad handle)', () {
+    testWidgets('an ad that never appears gives up after the show timeout', (
+      tester,
+    ) async {
+      Object? error;
+      unawaited(
+        waitForAdClosed(
+          shown: Completer<void>().future,
+          closed: Completer<void>().future,
+        ).catchError((Object e) => error = e),
+      );
+      await tester.pump(const Duration(milliseconds: 2900));
+      expect(error, isNull);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(error, isA<TimeoutException>());
+    });
+
+    testWidgets('an ad that appears in time waits until it is closed', (
+      tester,
+    ) async {
+      final shown = Completer<void>();
+      final closed = Completer<void>();
+      var done = false;
+      unawaited(
+        waitForAdClosed(
+          shown: shown.future,
+          closed: closed.future,
+        ).then((_) => done = true),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      shown.complete();
+      await tester.pump(const Duration(seconds: 30));
+      expect(done, isFalse, reason: 'the user is still watching');
+      closed.complete();
+      await tester.pump();
+      expect(done, isTrue);
+    });
+
+    testWidgets('a failed show ends at once with its error', (tester) async {
+      final closed = Completer<void>();
+      Object? error;
+      unawaited(
+        waitForAdClosed(
+          shown: Completer<void>().future,
+          closed: closed.future,
+        ).catchError((Object e) => error = e),
+      );
+      closed.completeError('show failed');
+      await tester.pump();
+      expect(error, 'show failed');
+    });
+  });
+
+  testWidgets('a show that throws (watchdog) still removes the splash', (
+    tester,
+  ) async {
+    final ad = _ThrowingAd();
+    final startup = await decide(_FakeLoader(() async => ad));
+    await pumpApp(tester, startup);
+    await tester.pump();
+    await tester.pump();
+    expect(splash, findsNothing);
+    expect(ad.disposed, isTrue);
+  });
+}
+
+class _ThrowingAd implements AppOpenAdHandle {
+  bool disposed = false;
+
+  @override
+  Future<void> show() => Future.error(TimeoutException('not shown'));
+
+  @override
+  void dispose() => disposed = true;
 }
