@@ -29,7 +29,7 @@
 /// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, only together with `pro_purchase_success`; value/currency = price saved when the purchase was started; skipped without an order ID (promo code) |
 /// | `pro_restored`            | `source` (store_sync/restore)                       | unacknowledged Pro found by the startup sync or Restore that was not started here within 7 days (other device, no or older start record, start cancelled). Never a GA4 `purchase`. Once per order ID (persisted) |
 /// | `pro_purchase_cancelled`  | –                                                   | purchase stream: user closed the Play payment sheet |
-/// | `pro_purchase_failed`     | `reason` (error/start_failed/product_not_ready)     | `PurchaseController` (cancel is `pro_purchase_cancelled`) |
+/// | `pro_purchase_failed`     | `reason` (error/start_failed/product_not_ready/already_owned) | `PurchaseController`, once per `pro_purchase_start` (product_not_ready: tap without a start). A launch that does not open the Play sheet waits up to 1.5 s for Play's copy of the result on the purchase stream and takes its code (error / already_owned, or `pro_purchase_cancelled`); start_failed = no copy. A copy that arrives before the launch call returns (plugin reconnect + relaunch) is not an outcome. already_owned = Play says the account owns Pro: the app syncs owned purchases and grants it (cancel is `pro_purchase_cancelled`) |
 /// | `pro_restore`             | `result` (restored/nothing/pending/error/unavailable) | `PurchaseController.restorePurchases` |
 /// | `review_prompt_requested` | `success`                                           | `ReviewPromptCoordinator.requestReview` |
 /// | `rewarded_ad_offer`       | `feature` (profile_pdf)                             | export screen: Pro/ad choice sheet with the ad option |
@@ -221,6 +221,7 @@ abstract final class AnalyticsValues {
   static const error = 'error';
   static const startFailed = 'start_failed';
   static const productNotReady = 'product_not_ready';
+  static const alreadyOwned = 'already_owned';
 
   // pro_restore.result (also error / unavailable / pending above)
   static const restored = 'restored';
@@ -300,6 +301,7 @@ abstract final class AnalyticsValues {
     error,
     startFailed,
     productNotReady,
+    alreadyOwned,
     restored,
     nothing,
     pending,
