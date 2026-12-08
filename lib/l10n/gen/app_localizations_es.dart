@@ -2102,7 +2102,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAdPrivacySubtitle =>
-      'Revise o cambie sus opciones sobre los anuncios.';
+      'Revise o cambie sus opciones de consentimiento sobre anuncios y estadísticas de uso.';
 
   @override
   String get settingsAdPrivacyTitle => 'Privacidad de los anuncios';

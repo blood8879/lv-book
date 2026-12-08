@@ -3550,10 +3550,10 @@ abstract class AppLocalizations {
   /// **'Quick memo'**
   String get quickMemoTitle;
 
-  /// Subtitle of the ad privacy settings entry.
+  /// Subtitle of the ad privacy settings entry: the UMP choices cover ads and, in the EEA / UK / CH, usage statistics (Google Analytics).
   ///
   /// In en, this message translates to:
-  /// **'Review or change your choices for ads.'**
+  /// **'Review or change your consent choices for ads and usage statistics.'**
   String get settingsAdPrivacySubtitle;
 
   /// Settings entry that opens Google's ad consent (privacy options) form; shown only where consent is required (EEA, UK, Switzerland).

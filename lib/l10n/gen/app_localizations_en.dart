@@ -2084,7 +2084,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAdPrivacySubtitle =>
-      'Review or change your choices for ads.';
+      'Review or change your consent choices for ads and usage statistics.';
 
   @override
   String get settingsAdPrivacyTitle => 'Ad privacy settings';

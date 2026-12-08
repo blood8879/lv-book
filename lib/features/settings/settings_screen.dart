@@ -459,8 +459,9 @@ class _RateAppTile extends ConsumerWidget {
   }
 }
 
-/// Google's ad privacy options form (UMP), shown only when UMP requires it
-/// so users in regulated regions can review or withdraw their ad consent.
+/// Google's privacy options form (UMP), shown only when UMP requires it so
+/// users in regulated regions can review or withdraw their consent for ads
+/// and for usage statistics (Google Analytics only with that consent).
 /// Ads keep following UMP's canRequestAds afterwards: a refusal usually
 /// means non-personalised or limited ads (TCF), not no ads.
 class _AdPrivacyOptionsTile extends ConsumerWidget {
