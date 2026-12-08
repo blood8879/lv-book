@@ -9,8 +9,10 @@
 /// - the manifest default for analytics_storage is left as it was in 2.6.1
 ///   (changing it to denied would trigger that reset on every updated
 ///   install's first launch, U1); collection itself starts off (manifest
-///   `firebase_analytics_collection_enabled=false`) and is turned off again
-///   as soon as Firebase is up, until this decision is made;
+///   `firebase_analytics_collection_enabled=false`), is turned off natively
+///   in `LvBookApplication.onCreate` before the Flutter engine and Dart
+///   start (a 2.6.1 install may have it persisted as on), and again from
+///   Dart as soon as Firebase is up, until this decision is made;
 /// - to collect: `setConsent(analytics_storage granted)` first, then
 ///   `setAnalyticsCollectionEnabled(true)`;
 /// - not allowed (no consent, refused, withdrawn, switch off):
