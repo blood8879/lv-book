@@ -1,7 +1,60 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+/// Whether Google Analytics may collect, as far as UMP consent goes
+/// (owner decision 2026-12-08: EEA / UK / CH usage statistics only with
+/// consent). The app's own "Share usage statistics" switch applies on top.
+enum AnalyticsConsent {
+  /// Outside the regulated regions, or analytics consent given in the form.
+  allowed,
+
+  /// Regulated region without analytics consent (no choice yet, refused or
+  /// withdrawn).
+  denied,
+
+  /// UMP could not tell (e.g. offline first launch): treated as denied.
+  unknown,
+}
+
+/// UMP consent status, without the SDK type (pure decisions, tests).
+enum UmpStatus { notRequired, obtained, required, unknown }
+
+/// Analytics consent from what UMP stored after the form:
+/// - not required (outside EEA / UK / CH): allowed;
+/// - required (no choice yet): denied; unknown: unknown;
+/// - obtained: the analytics_storage digit of `UMP_consentModeValues`
+///   (4 digits: ad_storage, ad_user_data, ad_personalization,
+///   analytics_storage; 1 granted, 2 denied); when it is missing or not
+///   1/2, IAB TCF Purpose 1 (store/access information on a device) from
+///   `IABTCF_PurposeConsents` (analytics keeps an app-instance ID on the
+///   device). Same rules as hushly's ConsentModeSignals.
+AnalyticsConsent decideAnalyticsConsent({
+  required UmpStatus status,
+  String? purposeConsents,
+  String? consentModeValues,
+}) {
+  switch (status) {
+    case UmpStatus.notRequired:
+      return AnalyticsConsent.allowed;
+    case UmpStatus.required:
+      return AnalyticsConsent.denied;
+    case UmpStatus.unknown:
+      return AnalyticsConsent.unknown;
+    case UmpStatus.obtained:
+      final mode = consentModeValues;
+      if (mode != null && mode.length == 4) {
+        if (mode[3] == '1') return AnalyticsConsent.allowed;
+        if (mode[3] == '2') return AnalyticsConsent.denied;
+      }
+      final purposes = purposeConsents ?? '';
+      return purposes.startsWith('1')
+          ? AnalyticsConsent.allowed
+          : AnalyticsConsent.denied;
+  }
+}
 
 /// Ad consent through Google's User Messaging Platform (UMP), a Google
 /// certified CMP. Required for ads to users in the EEA, the UK and
@@ -32,6 +85,10 @@ abstract interface class AdConsent {
 
   /// Shows the privacy options form; completes when it is closed.
   Future<void> showPrivacyOptions();
+
+  /// Whether analytics may collect (see [decideAnalyticsConsent]). Read
+  /// after the update / form / privacy options.
+  Future<AnalyticsConsent> analyticsConsent();
 }
 
 /// [AdConsent] on the UMP SDK bundled with `google_mobile_ads`.
@@ -98,6 +155,35 @@ class UmpAdConsent implements AdConsent {
       done.complete();
     });
     return done.future;
+  }
+
+  /// UMP's stored TCF / consent mode values (MainActivity reads the app's
+  /// default SharedPreferences, where UMP writes them).
+  static const _store = MethodChannel('com.lvbook.lv_book/consent_store');
+
+  @override
+  Future<AnalyticsConsent> analyticsConsent() async {
+    try {
+      final status = switch (await _info.getConsentStatus()) {
+        ConsentStatus.notRequired => UmpStatus.notRequired,
+        ConsentStatus.obtained => UmpStatus.obtained,
+        ConsentStatus.required => UmpStatus.required,
+        ConsentStatus.unknown => UmpStatus.unknown,
+      };
+      Map<String, Object?> stored = const {};
+      if (status == UmpStatus.obtained) {
+        stored =
+            await _store.invokeMapMethod<String, Object?>('read') ?? const {};
+      }
+      return decideAnalyticsConsent(
+        status: status,
+        purposeConsents: stored['purposeConsents'] as String?,
+        consentModeValues: stored['consentModeValues'] as String?,
+      );
+    } catch (error) {
+      _log('analytics consent unavailable: $error');
+      return AnalyticsConsent.unknown;
+    }
   }
 
   void _log(String message) {

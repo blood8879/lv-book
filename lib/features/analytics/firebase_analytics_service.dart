@@ -4,6 +4,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'analytics_collection.dart';
 import 'analytics_events.dart';
 import 'analytics_service.dart';
 import 'analytics_settings_repository.dart';
@@ -21,7 +22,18 @@ class FirebaseAnalyticsService implements AnalyticsService {
   /// Keeps collection off whatever the user chose (debug builds).
   final bool forceDisabled;
 
+  /// Collection on / off from the switch and UMP (see
+  /// analytics_collection.dart for the order).
+  late final AnalyticsCollectionApplier _collection =
+      AnalyticsCollectionApplier(
+        _FirebaseCollectionSink(_ready),
+        forceDisabled: forceDisabled,
+      );
+
   FirebaseAnalyticsService(this._ready, {this.forceDisabled = kDebugMode});
+
+  /// Startup: collection off until the switch and UMP decided.
+  Future<void> holdUntilDecided() => _collection.holdUntilDecided();
 
   void _run(Future<void> Function(FirebaseAnalytics analytics) action) {
     unawaited(
@@ -59,10 +71,18 @@ class FirebaseAnalyticsService implements AnalyticsService {
   }
 
   @override
-  void setCollectionEnabled(bool enabled) {
-    _run(
-      (analytics) =>
-          analytics.setAnalyticsCollectionEnabled(enabled && !forceDisabled),
+  void setCollectionEnabled(bool enabled) =>
+      _guard(_collection.setUserEnabled(enabled));
+
+  @override
+  void setConsentAllowed(bool allowed) =>
+      _guard(_collection.setConsentAllowed(allowed));
+
+  void _guard(Future<void> call) {
+    unawaited(
+      call.catchError((Object error) {
+        debugPrint('Analytics collection change failed: $error');
+      }),
     );
   }
 
@@ -108,38 +128,67 @@ class FirebaseAnalyticsService implements AnalyticsService {
 }
 
 /// Creates the app's [AnalyticsService] at startup.
-abstract final class AnalyticsBootstrap {
-  /// Returns immediately. On Android, Firebase is initialized in the
-  /// background and the stored "Share usage statistics" preference is applied
-  /// (debug builds: always off) before any event is passed on. Any failure
-  /// leaves analytics off; it never throws.
-  static AnalyticsService start({AnalyticsSettingsRepository? settings}) {
-    if (!isAnalyticsSupportedPlatform) return const NoopAnalyticsService();
-    return FirebaseAnalyticsService(
-      _initialize(settings ?? AnalyticsSettingsRepository()),
-    );
+/// [AnalyticsCollectionSink] on Firebase (calls wait for init; dropped if
+/// init failed).
+class _FirebaseCollectionSink implements AnalyticsCollectionSink {
+  final Future<FirebaseAnalytics?> _ready;
+
+  _FirebaseCollectionSink(this._ready);
+
+  @override
+  Future<void> grantAnalyticsStorage() async {
+    final analytics = await _ready;
+    // Only analytics_storage; the ad signals keep their manifest defaults
+    // (denied).
+    await analytics?.setConsent(analyticsStorageConsentGranted: true);
   }
 
-  static Future<FirebaseAnalytics?> _initialize(
-    AnalyticsSettingsRepository settings,
-  ) async {
+  @override
+  Future<void> setCollectionEnabled(bool enabled) async {
+    final analytics = await _ready;
+    await analytics?.setAnalyticsCollectionEnabled(enabled);
+  }
+}
+
+abstract final class AnalyticsBootstrap {
+  /// Returns immediately. On Android, Firebase is initialized in the
+  /// background; collection is held off, then follows the stored "Share
+  /// usage statistics" preference together with UMP's analytics decision
+  /// ([AnalyticsService.setConsentAllowed], from main). Debug builds: always
+  /// off. Any failure leaves analytics off; it never throws.
+  static AnalyticsService start({AnalyticsSettingsRepository? settings}) {
+    if (!isAnalyticsSupportedPlatform) return const NoopAnalyticsService();
+    final service = FirebaseAnalyticsService(_initialize());
+    unawaited(
+      _applyPreference(service, settings ?? AnalyticsSettingsRepository()),
+    );
+    return service;
+  }
+
+  static Future<FirebaseAnalytics?> _initialize() async {
     try {
       await Firebase.initializeApp().timeout(const Duration(seconds: 10));
-      final analytics = FirebaseAnalytics.instance;
-      if (kDebugMode) {
-        await analytics.setAnalyticsCollectionEnabled(false);
-      } else {
-        // The manifest starts collection off; a failed read keeps whatever
-        // the SDK last persisted (off on a fresh install).
-        final enabled = await settings.readUsageStatsEnabled();
-        if (enabled != null) {
-          await analytics.setAnalyticsCollectionEnabled(enabled);
-        }
-      }
-      return analytics;
+      return FirebaseAnalytics.instance;
     } catch (error) {
       debugPrint('Analytics disabled: $error');
       return null;
+    }
+  }
+
+  static Future<void> _applyPreference(
+    FirebaseAnalyticsService service,
+    AnalyticsSettingsRepository settings,
+  ) async {
+    try {
+      // A collection state persisted by an earlier version may be on: off
+      // until UMP decided (setAnalyticsCollectionEnabled only, see
+      // analytics_collection.dart).
+      await service.holdUntilDecided();
+      // A failed read leaves the switch undecided: collection stays off.
+      final enabled = await settings.readUsageStatsEnabled();
+      if (enabled != null) service.setCollectionEnabled(enabled);
+    } catch (error) {
+      debugPrint('Analytics preference not applied: $error');
     }
   }
 }

@@ -47,6 +47,10 @@ void main() async {
       child: LvBookApp(appOpenStartup: appOpen),
     ),
   );
+  // Usage statistics follow UMP too (EEA / UK / CH only with consent).
+  adsGate.addListener(
+    () => analytics.setConsentAllowed(adsGate.analyticsAllowed),
+  );
   unawaited(adsGate.start());
   _runAutoBackup();
 }

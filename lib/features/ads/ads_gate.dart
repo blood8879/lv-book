@@ -52,6 +52,7 @@ class AdsGate extends ChangeNotifier {
   bool _ready = false;
   bool _sdkInitialized = false;
   bool _privacyOptionsRequired = false;
+  bool _analyticsAllowed = false;
   bool _disposed = false;
   Future<void>? _starting;
   Future<void>? _initializing;
@@ -61,6 +62,11 @@ class AdsGate extends ChangeNotifier {
 
   /// Settings shows the privacy options entry.
   bool get privacyOptionsRequired => _privacyOptionsRequired;
+
+  /// UMP allows Google Analytics (outside EEA / UK / CH, or analytics
+  /// consent given). False until the consent flow decided, and whenever UMP
+  /// cannot tell. The usage-statistics switch applies on top.
+  bool get analyticsAllowed => _analyticsAllowed;
 
   /// Runs the consent flow once per process (later calls share it). Never
   /// throws.
@@ -76,6 +82,7 @@ class AdsGate extends ChangeNotifier {
       if (updated) await consent.showFormIfRequired();
       await _apply(await consent.canRequestAds());
       await _refreshPrivacyOptions();
+      await _refreshAnalytics();
     } catch (error) {
       debugPrint('Ad consent failed: $error');
     }
@@ -93,6 +100,7 @@ class AdsGate extends ChangeNotifier {
       await consent.showPrivacyOptions();
       await _apply(await consent.canRequestAds());
       await _refreshPrivacyOptions();
+      await _refreshAnalytics();
     } catch (error) {
       debugPrint('Ad privacy options failed: $error');
     }
@@ -144,6 +152,16 @@ class AdsGate extends ChangeNotifier {
       debugPrint('Mobile Ads init failed: $error');
       _initializing = null;
     }
+  }
+
+  Future<void> _refreshAnalytics() async {
+    final consent = _consent;
+    if (consent == null) return;
+    final allowed =
+        await consent.analyticsConsent() == AnalyticsConsent.allowed;
+    if (allowed == _analyticsAllowed) return;
+    _analyticsAllowed = allowed;
+    _notify();
   }
 
   Future<void> _refreshPrivacyOptions() async {

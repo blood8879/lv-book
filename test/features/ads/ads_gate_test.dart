@@ -57,6 +57,7 @@ void main() {
         'form',
         'canRequestAds',
         'init',
+        'analyticsConsent',
       ]);
       expect(g.ready, isTrue);
     });

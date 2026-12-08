@@ -48,10 +48,17 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-7612314432840835~4899900662"/>
-        <!-- Google Analytics for Firebase: collection starts OFF on a fresh
-             install; the app turns it on at runtime only after reading the
-             user's "Share usage statistics" setting (never in debug builds).
-             The runtime choice is persisted by the SDK and overrides this.
+        <!-- Google Analytics for Firebase: collection starts OFF; the app
+             turns it on at runtime only when the user's "Share usage
+             statistics" setting is on AND UMP allows analytics (outside
+             EEA / UK / CH, or analytics consent given), never in debug
+             builds. It then grants analytics_storage first and enables
+             collection; without consent it only disables collection
+             (lib/features/analytics/analytics_collection.dart).
+             analytics_storage keeps its 2.6.1 default on purpose: changing a
+             granted default to denied makes FA reset its data and upload a
+             cookieless first_open on every updated install (quiet-noti QA
+             U1); with collection off nothing is collected anyway.
              Analytics only: no advertising ID, no ad storage / ad signals. -->
         <meta-data
             android:name="firebase_analytics_collection_enabled"

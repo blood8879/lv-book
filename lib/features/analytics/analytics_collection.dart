@@ -1,0 +1,91 @@
+/// When Google Analytics collects (owner decision 2026-12-08): only when
+/// UMP allows it (outside EEA / UK / CH, or with analytics consent) **and**
+/// the user's "Share usage statistics" switch is on. Debug builds never.
+///
+/// Order, chosen to avoid two Firebase Analytics traps seen in quiet-noti QA
+/// (B1, U1): switching `analytics_storage` from granted to denied makes FA
+/// reset its data and upload a cookieless `first_open` (with a new
+/// app_instance_id). So:
+/// - the manifest default for analytics_storage is left as it was in 2.6.1
+///   (changing it to denied would trigger that reset on every updated
+///   install's first launch, U1); collection itself starts off (manifest
+///   `firebase_analytics_collection_enabled=false`) and is turned off again
+///   as soon as Firebase is up, until this decision is made;
+/// - to collect: `setConsent(analytics_storage granted)` first, then
+///   `setAnalyticsCollectionEnabled(true)`;
+/// - not allowed (no consent, refused, withdrawn, switch off):
+///   `setAnalyticsCollectionEnabled(false)` only, never consent denied (B1).
+///   With collection off FA records and sends nothing.
+library;
+
+/// The two Firebase switches this decision uses (fake in tests).
+abstract interface class AnalyticsCollectionSink {
+  /// `setConsent(analyticsStorageConsentGranted: true)`; ad signals untouched.
+  Future<void> grantAnalyticsStorage();
+
+  /// `setAnalyticsCollectionEnabled`.
+  Future<void> setCollectionEnabled(bool enabled);
+}
+
+class AnalyticsCollectionApplier {
+  final AnalyticsCollectionSink _sink;
+
+  /// Keeps collection off whatever is decided (debug builds).
+  final bool forceDisabled;
+
+  AnalyticsCollectionApplier(this._sink, {required this.forceDisabled});
+
+  bool? _userEnabled;
+  bool _consentAllowed = false;
+  bool _storageGranted = false;
+  bool? _collecting;
+
+  /// Applies run one after another, in call order.
+  Future<void> _queue = Future.value();
+
+  /// Whether collection is on now (null before the first decision).
+  bool? get collecting => _collecting;
+
+  /// The usage-statistics switch.
+  Future<void> setUserEnabled(bool enabled) {
+    _userEnabled = enabled;
+    return _apply();
+  }
+
+  /// UMP's analytics decision ([AdsGate.analyticsAllowed]).
+  Future<void> setConsentAllowed(bool allowed) {
+    _consentAllowed = allowed;
+    return _apply();
+  }
+
+  /// Turns collection off until both inputs are known (startup: a value
+  /// persisted by an earlier version may still be on).
+  Future<void> holdUntilDecided() => _enqueue(() async {
+    if (_collecting != null) return;
+    await _sink.setCollectionEnabled(false);
+    _collecting = false;
+  });
+
+  Future<void> _apply() => _enqueue(_applyNow);
+
+  Future<void> _enqueue(Future<void> Function() step) {
+    final next = _queue.then((_) => step());
+    _queue = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _applyNow() async {
+    final on = !forceDisabled && _userEnabled == true && _consentAllowed;
+    if (on) {
+      if (!_storageGranted) {
+        await _sink.grantAnalyticsStorage();
+        _storageGranted = true;
+      }
+      if (_collecting != true) await _sink.setCollectionEnabled(true);
+    } else if (_collecting != false) {
+      // Never analytics_storage denied here (B1): collection off is enough.
+      await _sink.setCollectionEnabled(false);
+    }
+    _collecting = on;
+  }
+}

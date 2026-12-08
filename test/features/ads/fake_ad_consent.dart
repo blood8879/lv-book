@@ -28,6 +28,11 @@ class FakeAdConsent implements AdConsent {
   bool? allowedAfterOptions;
   bool optionsRequired;
 
+  /// What [analyticsConsent] answers after the update / form, and after the
+  /// privacy options form.
+  AnalyticsConsent analytics = AnalyticsConsent.allowed;
+  AnalyticsConsent? analyticsAfterOptions;
+
   /// When set, the update waits for it (slow network).
   Completer<void>? updateGate;
 
@@ -67,6 +72,15 @@ class FakeAdConsent implements AdConsent {
 
   @override
   Future<bool> privacyOptionsRequired() async => optionsRequired;
+
+  @override
+  Future<AnalyticsConsent> analyticsConsent() async {
+    calls.add('analyticsConsent');
+    if (_stage == 3 && analyticsAfterOptions != null) {
+      return analyticsAfterOptions!;
+    }
+    return analytics;
+  }
 
   @override
   Future<void> showPrivacyOptions() async {
