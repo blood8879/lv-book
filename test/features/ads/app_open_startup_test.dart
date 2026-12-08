@@ -13,22 +13,42 @@ import '../analytics/fake_analytics_service.dart';
 class _MemoryStore implements AppOpenAdStore {
   final values = <String, String>{};
 
+  /// Called on every write (to see what had happened by then).
+  void Function(String key)? onWrite;
+
+  /// Slow cooldown writes (a slow device's sqflite write).
+  Duration lastShownWriteDelay = Duration.zero;
+
   @override
   Future<String?> read(String key) async => values[key];
 
   @override
-  Future<void> write(String key, String value) async => values[key] = value;
+  Future<void> write(String key, String value) async {
+    onWrite?.call(key);
+    if (key == AppOpenAdPolicy.lastShownAtKey &&
+        lastShownWriteDelay > Duration.zero) {
+      await Future<void>.delayed(lastShownWriteDelay);
+    }
+    values[key] = value;
+  }
 }
 
-/// An ad that stays on screen until [close].
+/// An ad that stays on screen until [close]. With [appears] false it never
+/// reports being on screen (SDK without the shown callback).
 class _FakeAd implements AppOpenAdHandle {
   int shows = 0;
   bool disposed = false;
+  bool appears = true;
   Completer<void>? _open;
 
+  /// App lifecycle when show() was called (must be resumed).
+  AppLifecycleState? stateAtShow;
+
   @override
-  Future<void> show() {
+  Future<void> show({void Function()? onShown}) {
     shows++;
+    stateAtShow = WidgetsBinding.instance.lifecycleState;
+    if (appears) onShown?.call();
     return (_open = Completer<void>()).future;
   }
 
@@ -68,17 +88,21 @@ void main() {
     store.values[AppOpenAdPolicy.launchCountKey] = '3';
   });
 
-  Future<AppOpenStartup> decide(_FakeLoader? loader) =>
-      AppOpenStartup.decideWith(
-        (canShowNow) => AppOpenAdController(
-          policy: AppOpenAdPolicy(store: store),
-          loader: loader,
-          analytics: analytics,
-          isPro: () async => isPro,
-          hasFieldBook: () async => hasFieldBook,
-          canShowNow: canShowNow,
-        ),
-      );
+  Future<AppOpenStartup> decide(
+    _FakeLoader? loader, {
+    bool sdkReady = true,
+    Future<bool> Function()? proCheck,
+  }) => AppOpenStartup.decideWith(
+    (canShowNow) => AppOpenAdController(
+      policy: AppOpenAdPolicy(store: store),
+      loader: loader,
+      analytics: analytics,
+      isPro: proCheck ?? () async => isPro,
+      hasFieldBook: () async => hasFieldBook,
+      canShowNow: canShowNow,
+    ),
+    isAdsReady: () => sdkReady,
+  );
 
   final splash = find.byKey(const ValueKey('app-open-splash'));
 
@@ -125,9 +149,13 @@ void main() {
     test(
       'without an initialized ads SDK there is no splash and no request',
       () async {
-        // The test process never initializes the Mobile Ads SDK.
-        final startup = await AppOpenStartup.decide(analytics: analytics);
+        final loader = _FakeLoader(() async => _FakeAd());
+        final startup = await decide(loader, sdkReady: false);
         expect(startup.showsSplash, isFalse);
+        expect(await startup.run(), isFalse);
+        expect(loader.loads, 0);
+        // Not even the launch is counted or logged.
+        expect(store.values[AppOpenAdPolicy.launchCountKey], '3');
         expect(analytics.events, isEmpty);
       },
     );
@@ -263,7 +291,7 @@ void main() {
           closed: Completer<void>().future,
         ).catchError((Object e) => error = e),
       );
-      await tester.pump(const Duration(milliseconds: 2900));
+      await tester.pump(const Duration(milliseconds: 900));
       expect(error, isNull);
       await tester.pump(const Duration(milliseconds: 200));
       expect(error, isA<TimeoutException>());
@@ -281,7 +309,7 @@ void main() {
           closed: closed.future,
         ).then((_) => done = true),
       );
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 500));
       shown.complete();
       await tester.pump(const Duration(seconds: 30));
       expect(done, isFalse, reason: 'the user is still watching');
@@ -316,13 +344,137 @@ void main() {
     expect(splash, findsNothing);
     expect(ad.disposed, isTrue);
   });
+
+  group('cross-check S1/S2', () {
+    testWidgets('S1: leaving during the Pro check never calls show', (
+      tester,
+    ) async {
+      final ad = _FakeAd();
+      final startup = await decide(
+        _FakeLoader(() async => ad),
+        proCheck: _afterDecide(
+          () => Future.delayed(const Duration(milliseconds: 50), () => false),
+        ),
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 10));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(ad.shows, 0);
+      expect(ad.disposed, isTrue);
+      expect(analytics.named(AnalyticsEvents.appOpenAdShown), isEmpty);
+      expect(analytics.named(AnalyticsEvents.appOpenAdSkipped).single.params, {
+        AnalyticsParams.reason: AnalyticsValues.busy,
+      });
+      expect(store.values[AppOpenAdPolicy.lastShownAtKey], isNull);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+
+    testWidgets('S1: a slow cooldown write cannot let show run in the '
+        'background', (tester) async {
+      final ad = _FakeAd();
+      store.lastShownWriteDelay = const Duration(milliseconds: 50);
+      final startup = await decide(_FakeLoader(() async => ad));
+      await pumpApp(tester, startup);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 10));
+      // Home pressed while the cooldown is being written.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Never shown from the background (null: lifecycle not reported yet,
+      // treated as foreground at start-up).
+      expect(ad.shows, 1);
+      expect(ad.stateAtShow, anyOf(isNull, AppLifecycleState.resumed));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      ad.close();
+      await tester.pump();
+    });
+
+    testWidgets('S1: the cooldown write comes after show()', (tester) async {
+      final ad = _FakeAd();
+      int? showsAtWrite;
+      store.onWrite = (key) {
+        if (key == AppOpenAdPolicy.lastShownAtKey) showsAtWrite ??= ad.shows;
+      };
+      final startup = await decide(_FakeLoader(() async => ad));
+      await pumpApp(tester, startup);
+      await tester.pump();
+      await tester.pump();
+
+      expect(ad.shows, 1);
+      expect(showsAtWrite, 1);
+      ad.close();
+      await tester.pump();
+    });
+
+    testWidgets('S2: a Pro check that never ends: splash gone at 2.5 s, no '
+        'ad', (tester) async {
+      final ad = _FakeAd();
+      final startup = await decide(
+        _FakeLoader(() async => ad),
+        proCheck: _afterDecide(() => Completer<bool>().future),
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 2400));
+      expect(splash, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(splash, findsNothing);
+      expect(ad.shows, 0);
+    });
+
+    testWidgets('S2: show without the shown callback: splash gone at 2.5 s', (
+      tester,
+    ) async {
+      final ad = _FakeAd()..appears = false;
+      final startup = await decide(
+        _FakeLoader(
+          () => Future.delayed(const Duration(milliseconds: 1900), () => ad),
+        ),
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 2000));
+      expect(ad.shows, 1);
+      expect(splash, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(splash, findsNothing);
+    });
+
+    testWidgets('S2: ad shown but no dismiss: splash gone when the app '
+        'resumes', (tester) async {
+      final ad = _FakeAd();
+      final startup = await decide(_FakeLoader(() async => ad));
+      await pumpApp(tester, startup);
+      await tester.pump();
+      expect(ad.shows, 1);
+      // The ad activity covers the app...
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump(const Duration(seconds: 10));
+      expect(splash, findsOneWidget, reason: 'under the ad, past 2.5 s');
+      // ...and is gone (no dismiss callback ever arrives).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(splash, findsNothing);
+    });
+  });
+}
+
+/// The Pro check before runApp ([AppOpenAdController.decide]) answers at
+/// once (not Pro); later checks (just before show) use [later].
+Future<bool> Function() _afterDecide(Future<bool> Function() later) {
+  var calls = 0;
+  return () => calls++ == 0 ? Future.value(false) : later();
 }
 
 class _ThrowingAd implements AppOpenAdHandle {
   bool disposed = false;
 
   @override
-  Future<void> show() => Future.error(TimeoutException('not shown'));
+  Future<void> show({void Function()? onShown}) =>
+      Future.error(TimeoutException('not shown'));
 
   @override
   void dispose() => disposed = true;

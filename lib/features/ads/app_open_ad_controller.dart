@@ -119,7 +119,8 @@ class AppOpenAdPolicy {
 /// A loaded app open ad (abstracted for tests).
 abstract class AppOpenAdHandle {
   /// Shows the ad; completes when it is closed, throws if it can't show.
-  Future<void> show();
+  /// [onShown] runs when the ad is actually on screen.
+  Future<void> show({void Function()? onShown});
   void dispose();
 }
 
@@ -186,7 +187,7 @@ class AppOpenAdController {
   /// Loads the ad (at most [loadTimeout]) and shows it if [canShowNow].
   /// Completes when the ad is closed (or skipped). Only after [decide]
   /// returned null.
-  Future<bool> loadAndShow() async {
+  Future<bool> loadAndShow({void Function()? onShown}) async {
     final loader = this.loader;
     if (loader == null) return false;
     try {
@@ -207,15 +208,19 @@ class AppOpenAdController {
         ad.dispose();
         return _skipped(AppOpenSkipReason.pro);
       }
+      // Checked right before show, after the last await (the isPro read):
+      // nothing awaits between this check and show() (the cooldown write
+      // comes after it).
       if (!canShowNow()) {
         ad.dispose();
         return _skipped(AppOpenSkipReason.busy);
       }
-
-      await policy.recordShown();
+      final closed = ad.show(onShown: onShown);
       _log(AnalyticsEvents.appOpenAdShown);
+      // The cooldown starts once show() was called (not awaited before it).
+      unawaited(policy.recordShown().catchError((Object _) {}));
       try {
-        await ad.show();
+        await closed;
       } catch (_) {
         // Already counted as shown for the cooldown; nothing else to do.
       } finally {
@@ -299,7 +304,7 @@ class GoogleAppOpenAdLoader implements AppOpenAdLoader {
 /// How long a shown ad may take to actually appear
 /// (`onAdShowedFullScreenContent`) before the start-up gives up on it, so
 /// the splash never stays up waiting for an ad that will not come.
-const Duration appOpenShowTimeout = Duration(seconds: 3);
+const Duration appOpenShowTimeout = Duration(seconds: 1);
 
 /// Completes when the ad is closed. Throws [TimeoutException] when it did
 /// not appear within [showTimeout] (or the error of a failed show).
@@ -322,12 +327,15 @@ class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
   _GoogleAppOpenAdHandle(this._ad);
 
   @override
-  Future<void> show() {
+  Future<void> show({void Function()? onShown}) {
     final shown = Completer<void>();
     final closed = Completer<void>();
     _ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (_) {
-        if (!shown.isCompleted) shown.complete();
+        if (!shown.isCompleted) {
+          shown.complete();
+          onShown?.call();
+        }
       },
       onAdDismissedFullScreenContent: (_) {
         if (!closed.isCompleted) closed.complete();

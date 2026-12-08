@@ -22,6 +22,11 @@ import 'app_open_ad_controller.dart';
 /// The splash's maximum time; also the ad load timeout.
 const Duration kAppOpenSplashMax = AppOpenAdPolicy.loadTimeout;
 
+/// Upper bound for everything before the ad is on screen (load, Pro check,
+/// show until `onAdShowedFullScreenContent`): past it the splash goes and
+/// the ad, if it still arrives, is not shown over the app.
+const Duration kAppOpenPreShowMax = Duration(milliseconds: 2500);
+
 /// Upper bound for the pre-`runApp` decision (a few local DB reads). If it
 /// takes longer the launch simply has no splash.
 const Duration kAppOpenDecisionMax = Duration(milliseconds: 800);
@@ -53,11 +58,7 @@ class AppOpenStartup {
   }) async {
     if (_decidedThisProcess) return AppOpenStartup.none();
     _decidedThisProcess = true;
-    // No ad request before the Mobile Ads SDK is initialized (this app has
-    // no consent form; a future UMP flow would gate here too).
-    if (!AdManager.supportsMobileAds || !AdManager.isInitialized) {
-      return AppOpenStartup.none();
-    }
+    if (!AdManager.supportsMobileAds) return AppOpenStartup.none();
     final unitId = AdManager.appOpenId;
     return decideWith(
       (canShowNow) => AppOpenAdController(
@@ -75,8 +76,12 @@ class AppOpenStartup {
   /// the startup's [canShowNow].
   @visibleForTesting
   static Future<AppOpenStartup> decideWith(
-    AppOpenAdController Function(bool Function() canShowNow) build,
-  ) async {
+    AppOpenAdController Function(bool Function() canShowNow) build, {
+    bool Function() isAdsReady = _sdkInitialized,
+  }) async {
+    // No ad request (and no splash) before the Mobile Ads SDK finished
+    // initializing.
+    if (!isAdsReady()) return AppOpenStartup.none();
     try {
       late final AppOpenStartup startup;
       final controller = build(() => startup.canShowNow());
@@ -88,6 +93,8 @@ class AppOpenStartup {
     }
   }
 
+  static bool _sdkInitialized() => AdManager.isInitialized;
+
   /// The ad may still be shown: the splash covers the app and the app is
   /// in the foreground.
   bool canShowNow() {
@@ -97,20 +104,45 @@ class AppOpenStartup {
   }
 
   bool _ran = false;
+  bool _adOnScreen = false;
+  Timer? _preShowDeadline;
+  AppLifecycleListener? _resumeListener;
 
   /// Loads the ad (at most [kAppOpenSplashMax]) and shows it over the
   /// splash, then removes the splash. Returns whether an ad was shown.
   /// Runs once; never throws.
+  ///
+  /// The splash never outlives the ad: it goes when everything before the
+  /// ad appears takes longer than [kAppOpenPreShowMax], when the ad closes,
+  /// and when the app comes back to the foreground after the ad was on
+  /// screen (in case the SDK never reports the dismissal).
   Future<bool> run() async {
     final controller = _controller;
     if (controller == null || _ran) return false;
     _ran = true;
+    _preShowDeadline = Timer(kAppOpenPreShowMax, () {
+      if (!_adOnScreen) _hideSplash();
+    });
     try {
-      return await controller.loadAndShow();
+      return await controller.loadAndShow(onShown: _onAdShown);
     } catch (_) {
       return false;
     } finally {
-      splashVisible.value = false;
+      _hideSplash();
     }
+  }
+
+  void _onAdShown() {
+    _adOnScreen = true;
+    _preShowDeadline?.cancel();
+    // The ad is a separate activity; when it is gone the app resumes.
+    _resumeListener ??= AppLifecycleListener(onResume: _hideSplash);
+  }
+
+  void _hideSplash() {
+    _preShowDeadline?.cancel();
+    _resumeListener?.dispose();
+    _resumeListener = null;
+    splashVisible.value = false;
   }
 }
