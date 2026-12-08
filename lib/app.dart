@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'features/ads/ad_providers.dart';
+import 'features/ads/app_open_splash.dart';
+import 'features/ads/app_open_startup.dart';
 import 'features/analytics/analytics_events.dart';
 import 'features/analytics/analytics_providers.dart';
 import 'features/project/presentation/project_list_screen.dart';
@@ -12,7 +14,10 @@ import 'features/quickmemo/presentation/quick_memo_fab.dart';
 import 'l10n/l10n.dart';
 
 class LvBookApp extends ConsumerStatefulWidget {
-  const LvBookApp({super.key});
+  /// This cold start's splash + app open ad ([AppOpenStartup.none]: none).
+  final AppOpenStartup? appOpenStartup;
+
+  const LvBookApp({super.key, this.appOpenStartup});
 
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
@@ -33,9 +38,16 @@ class _LvBookAppState extends ConsumerState<LvBookApp> {
     super.dispose();
   }
 
+  late final AppOpenStartup _appOpen =
+      widget.appOpenStartup ?? AppOpenStartup.none();
+
   @override
   void initState() {
     super.initState();
+    if (_appOpen.showsSplash) {
+      // Load (at most 2 s) and show the ad over the splash, then drop it.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _appOpen.run());
+    }
     // Start listening to the store's purchase stream app-wide (not only while
     // Settings is open) so late purchase/restore events update ads state.
     ref.read(purchaseControllerProvider);
@@ -80,6 +92,13 @@ class _LvBookAppState extends ConsumerState<LvBookApp> {
                 navigatorKey: navigatorKey,
                 controller: _quickMemoFabController,
               ),
+              if (_appOpen.showsSplash)
+                ValueListenableBuilder<bool>(
+                  valueListenable: _appOpen.splashVisible,
+                  builder: (context, visible, _) => visible
+                      ? const Positioned.fill(child: AppOpenSplash())
+                      : const SizedBox.shrink(),
+                ),
             ],
           ),
         );

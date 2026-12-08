@@ -135,9 +135,15 @@ class AdManager {
     return defaultTargetPlatform == TargetPlatform.android;
   }
 
+  /// True once the Mobile Ads SDK finished initializing in this process.
+  /// Startup ads (the app open ad) are never requested before that.
+  static bool get isInitialized => _initialized;
+  static bool _initialized = false;
+
   static Future<void> initialize() async {
     if (!supportsMobileAds) return;
     await MobileAds.instance.initialize();
+    _initialized = true;
   }
 
   static BannerAd createBannerAd(

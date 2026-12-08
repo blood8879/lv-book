@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'features/ads/ad_manager.dart';
-import 'features/ads/app_open_ad_controller.dart';
+import 'features/ads/app_open_startup.dart';
 import 'features/analytics/analytics_providers.dart';
 import 'features/analytics/firebase_analytics_service.dart';
 import 'features/backup/auto_backup_service.dart';
@@ -23,19 +23,16 @@ void main() async {
   // it (and for the usage-statistics preference) inside the service. Android
   // only; elsewhere, or if it fails, analytics is a no-op.
   final analytics = AnalyticsBootstrap.start();
+  // Cold start: a short splash with the app open ad over it, only when an ad
+  // is allowed (AppOpenAdPolicy). A few local reads, bounded; no ad request.
+  final appOpen = await AppOpenStartup.decide(analytics: analytics);
   runApp(
     ProviderScope(
       overrides: [analyticsServiceProvider.overrideWithValue(analytics)],
-      child: const LvBookApp(),
+      child: LvBookApp(appOpenStartup: appOpen),
     ),
   );
   _runAutoBackup();
-  // Cold start only (once per process); never blocks startup. See
-  // AppOpenAdPolicy for the conditions.
-  AppOpenAdController.runOnColdStart(
-    analytics: analytics,
-    navigatorKey: LvBookApp.navigatorKey,
-  );
 }
 
 /// Fire-and-forget daily snapshot; must never block or crash startup.

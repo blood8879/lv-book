@@ -1,14 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/database/database_helper.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_service.dart';
-import 'ad_manager.dart';
-import 'ad_settings_repository.dart';
 
 /// Why the app open ad is not shown on this launch.
 enum AppOpenSkipReason {
@@ -62,20 +59,22 @@ abstract class AppOpenAdStore {
 
 /// Conservative app open ad rules (pure; unit-tested with a fake clock):
 ///
-/// - cold start only: the controller asks once per process, so resuming
-///   from a share sheet, purchase dialog or file picker never shows one;
+/// - cold start only, over the short start splash ([AppOpenStartup]): never
+///   on a warm resume (share sheet, purchase dialog, file picker) and never
+///   while the app is in use;
 /// - never for Pro, never without a unit for this build;
 /// - only after [minPriorLaunches] earlier launches and when at least one
 ///   field book exists (never over onboarding / first field book creation);
 /// - at most one per [cooldown];
-/// - the ad must load within [loadTimeout] or the launch is skipped.
+/// - the ad must load within [loadTimeout] (the splash's maximum) or the
+///   launch goes on without an ad.
 class AppOpenAdPolicy {
   static const launchCountKey = 'app_launch_count';
   static const lastShownAtKey = 'app_open_ad_last_shown_at';
 
   static const minPriorLaunches = 3;
   static const cooldown = Duration(hours: 4);
-  static const loadTimeout = Duration(seconds: 3);
+  static const loadTimeout = Duration(seconds: 2);
 
   final AppOpenAdStore store;
   final DateTime Function() clock;
@@ -129,12 +128,12 @@ abstract class AppOpenAdLoader {
   Future<AppOpenAdHandle> load();
 }
 
-/// Runs the cold-start app open ad once per process.
+/// The cold-start app open ad: [decide] (before `runApp`, counts the launch
+/// and applies [AppOpenAdPolicy]) and [loadAndShow] (over the splash).
 ///
-/// Never throws and never blocks startup: everything happens after
-/// `runApp`, and the ad is shown only if it is ready within
-/// [AppOpenAdPolicy.loadTimeout] while the user is still on the start screen
-/// with the app in the foreground.
+/// Never throws. The ad is shown only if it is ready within
+/// [AppOpenAdPolicy.loadTimeout] while [canShowNow] (the splash still covers
+/// the screen and the app is in the foreground).
 class AppOpenAdController {
   final AppOpenAdPolicy policy;
   final AppOpenAdLoader? loader;
@@ -142,7 +141,7 @@ class AppOpenAdController {
   final Future<bool> Function() isPro;
   final Future<bool> Function() hasFieldBook;
 
-  /// Whether showing now is still appropriate (start screen, foreground).
+  /// Whether showing now is still appropriate (splash up, foreground).
   final bool Function() canShowNow;
 
   /// [AppOpenAdPolicy.loadTimeout]; shorter in tests.
@@ -158,43 +157,17 @@ class AppOpenAdController {
     this.loadTimeout = AppOpenAdPolicy.loadTimeout,
   });
 
-  static bool _ranThisProcess = false;
-
-  /// Marks the cold start as done (tests: the entry point must then be a
-  /// no-op, like any later call in the same process).
-  @visibleForTesting
-  static void debugMarkColdStartRan() => _ranThisProcess = true;
-
-  /// The production entry point: at most once per process (cold start).
-  static Future<void> runOnColdStart({
-    required AnalyticsService analytics,
-    required GlobalKey<NavigatorState> navigatorKey,
-  }) async {
-    if (_ranThisProcess) return;
-    _ranThisProcess = true;
-    try {
-      final unitId = AdManager.supportsMobileAds ? AdManager.appOpenId : null;
-      final controller = AppOpenAdController(
-        policy: AppOpenAdPolicy(store: AppSettingsAppOpenAdStore()),
-        loader: unitId == null ? null : GoogleAppOpenAdLoader(unitId),
-        analytics: analytics,
-        isPro: () => AdSettingsRepository().areAdsRemoved(),
-        hasFieldBook: _anyFieldBook,
-        canShowNow: () {
-          final state = WidgetsBinding.instance.lifecycleState;
-          final onStartScreen = navigatorKey.currentState?.canPop() == false;
-          return onStartScreen &&
-              (state == null || state == AppLifecycleState.resumed);
-        },
-      );
-      await controller.run();
-    } catch (_) {
-      // Best effort: an ad must never break startup.
-    }
+  /// One cold start: [decide], then [loadAndShow]. Returns whether an ad
+  /// was shown.
+  Future<bool> run() async {
+    if (await decide() != null) return false;
+    return loadAndShow();
   }
 
-  /// One cold start. Returns whether an ad was shown.
-  Future<bool> run() async {
+  /// Counts this launch and applies [AppOpenAdPolicy]: null when an ad may
+  /// be requested (the splash goes up), otherwise why not (logged). Call
+  /// once per cold start. Never requests an ad.
+  Future<AppOpenSkipReason?> decide() async {
     try {
       final prior = await policy.recordLaunch();
       final skip = await policy.evaluate(
@@ -203,9 +176,21 @@ class AppOpenAdController {
         hasUnit: loader != null,
         hasFieldBook: await hasFieldBook(),
       );
-      if (skip != null) return _skipped(skip);
+      if (skip != null) _skipped(skip);
+      return skip;
+    } catch (_) {
+      return AppOpenSkipReason.loadFailed;
+    }
+  }
 
-      final pending = loader!.load();
+  /// Loads the ad (at most [loadTimeout]) and shows it if [canShowNow].
+  /// Completes when the ad is closed (or skipped). Only after [decide]
+  /// returned null.
+  Future<bool> loadAndShow() async {
+    final loader = this.loader;
+    if (loader == null) return false;
+    try {
+      final pending = loader.load();
       final AppOpenAdHandle ad;
       try {
         ad = await pending.timeout(loadTimeout);
@@ -256,7 +241,8 @@ class AppOpenAdController {
     } catch (_) {}
   }
 
-  static Future<bool> _anyFieldBook() async {
+  /// Whether at least one field book exists (onboarding is done).
+  static Future<bool> anyFieldBook() async {
     final db = await DatabaseHelper.instance.database;
     final rows = await db.rawQuery('SELECT 1 FROM field_books LIMIT 1');
     return rows.isNotEmpty;
