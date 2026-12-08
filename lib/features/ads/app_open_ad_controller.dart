@@ -124,8 +124,9 @@ class AppOpenAdPolicy {
 /// A loaded app open ad (abstracted for tests).
 abstract class AppOpenAdHandle {
   /// Shows the ad; completes when it is closed, throws if it can't show.
-  /// [onShown] runs when the ad is actually on screen.
-  Future<void> show({void Function()? onShown});
+  /// [onShown] runs when the ad is actually on screen; if that does not
+  /// happen within [showTimeout] the show is given up (throws).
+  Future<void> show({void Function()? onShown, Duration? showTimeout});
   void dispose();
 }
 
@@ -192,9 +193,13 @@ class AppOpenAdController {
   /// Loads the ad (at most [timeout], default [loadTimeout]) and shows it
   /// if [canShowNow]. Completes when the ad is closed (or skipped). Only
   /// after [decide] returned null and once ads may be requested.
+  ///
+  /// [showTimeout] is asked right before show() (the time the ad may take to
+  /// appear); null uses [appOpenShowTimeout].
   Future<bool> loadAndShow({
     Duration? timeout,
     void Function()? onShown,
+    Duration Function()? showTimeout,
   }) async {
     final loader = this.loader;
     if (loader == null) return false;
@@ -223,7 +228,10 @@ class AppOpenAdController {
         ad.dispose();
         return _skipped(AppOpenSkipReason.busy);
       }
-      final closed = ad.show(onShown: onShown);
+      final closed = ad.show(
+        onShown: onShown,
+        showTimeout: showTimeout?.call(),
+      );
       _log(AnalyticsEvents.appOpenAdShown);
       // The cooldown starts once show() was called (not awaited before it).
       unawaited(policy.recordShown().catchError((Object _) {}));
@@ -339,7 +347,7 @@ class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
   _GoogleAppOpenAdHandle(this._ad);
 
   @override
-  Future<void> show({void Function()? onShown}) {
+  Future<void> show({void Function()? onShown, Duration? showTimeout}) {
     final shown = Completer<void>();
     final closed = Completer<void>();
     _ad.fullScreenContentCallback = FullScreenContentCallback(
@@ -357,7 +365,11 @@ class _GoogleAppOpenAdHandle implements AppOpenAdHandle {
       },
     );
     _ad.show();
-    return waitForAdClosed(shown: shown.future, closed: closed.future);
+    return waitForAdClosed(
+      shown: shown.future,
+      closed: closed.future,
+      showTimeout: showTimeout ?? appOpenShowTimeout,
+    );
   }
 
   @override
