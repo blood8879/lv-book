@@ -103,7 +103,9 @@ void main() {
         final started = g.start();
         await Future<void>.delayed(Duration.zero);
 
-        expect(calls, ['update']);
+        // UMP's stored state is read right after the call (Google's
+        // order); with nothing stored it is false: nothing initialized.
+        expect(calls, ['update', 'canRequestAds']);
         expect(g.ready, isFalse);
         c.updateGate!.complete();
         await started;
@@ -165,6 +167,82 @@ void main() {
       await g.start();
       expect(g.ready, isFalse);
       expect(g.privacyOptionsRequired, isFalse);
+    });
+  });
+
+  group('Google official order (cross-check S1)', () {
+    test('consent from an earlier session: initialize right after the '
+        'update call, before it completes', () async {
+      final c = FakeAdConsent(allowedBeforeUpdate: true)
+        ..updateGate = Completer<void>();
+      final g = gate(c);
+      final started = g.start();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(calls, ['update', 'canRequestAds', 'init']);
+      expect(g.ready, isTrue, reason: 'ads start in parallel with the update');
+      c.updateGate!.complete();
+      await started;
+      expect(calls.where((c) => c == 'init'), hasLength(1));
+      expect(g.ready, isTrue);
+    });
+
+    test('update result no longer allows ads: requests stop', () async {
+      final c = FakeAdConsent(
+        allowedBeforeUpdate: true,
+        allowedAfterUpdate: false,
+        allowedAfterForm: false,
+      )..updateGate = Completer<void>();
+      final g = gate(c);
+      final started = g.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(g.ready, isTrue);
+
+      c.updateGate!.complete();
+      await started;
+      expect(g.ready, isFalse);
+    });
+
+    test(
+      'first launch (nothing stored): nothing until the update and form',
+      () async {
+        final c = FakeAdConsent(
+          allowedAfterUpdate: false,
+          allowedAfterForm: true,
+        )..updateGate = Completer<void>();
+        final g = gate(c);
+        final started = g.start();
+        await Future<void>.delayed(Duration.zero);
+        expect(calls, ['update', 'canRequestAds']);
+        expect(g.ready, isFalse);
+
+        c.updateGate!.complete();
+        await started;
+        expect(calls, containsAllInOrder(['form', 'init']));
+        expect(g.ready, isTrue);
+      },
+    );
+  });
+
+  group('the SDK is initialized once (cross-check S2)', () {
+    test('earlier-session consent + allowed after the update', () async {
+      final g = gate(FakeAdConsent(allowedBeforeUpdate: true));
+      await g.start();
+      expect(calls.where((c) => c == 'init'), hasLength(1));
+    });
+
+    test('allowed -> not allowed -> allowed again (privacy options)', () async {
+      final c = FakeAdConsent(optionsRequired: true)
+        ..optionsResults.addAll([false, true]);
+      final g = gate(c);
+      await g.start();
+      expect(g.ready, isTrue);
+
+      await g.showPrivacyOptions();
+      expect(g.ready, isFalse);
+      await g.showPrivacyOptions();
+      expect(g.ready, isTrue);
+      expect(calls.where((c) => c == 'init'), hasLength(1));
     });
   });
 

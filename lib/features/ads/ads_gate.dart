@@ -11,13 +11,17 @@ import 'ad_manager.dart';
 /// requested and the Mobile Ads SDK finished initializing. While it is
 /// false nothing requests an ad.
 ///
-/// Order (Google's UMP guidance), every launch:
-/// 1. [AdConsent.requestUpdate];
-/// 2. right after it, if [AdConsent.canRequestAds] is already true
-///    (consent from an earlier launch, or no consent needed in this region),
-///    initialize the SDK at once;
-/// 3. [AdConsent.showFormIfRequired], then check [AdConsent.canRequestAds]
-///    again and initialize if it became true; if it is false, no requests.
+/// Order (Google's official UMP sample), every launch:
+/// 1. call [AdConsent.requestUpdate] (not awaited yet);
+/// 2. right after the call, before it completes: if
+///    [AdConsent.canRequestAds] is already true (UMP's stored result of an
+///    earlier session, e.g. consent given before or no consent needed in
+///    this region), initialize the SDK at once and allow ads, in parallel
+///    with the update;
+/// 3. when the update completes, [AdConsent.showFormIfRequired] if needed,
+///    then check [AdConsent.canRequestAds] again: initialize if it became
+///    true; if it is false, [ready] goes (or stays) false and nothing more
+///    is requested.
 ///
 /// What [AdConsent.canRequestAds] means (UMP): true when the consent status
 /// is NOT_REQUIRED (outside the regulated regions) or OBTAINED, i.e. the
@@ -28,10 +32,10 @@ import 'ad_manager.dart';
 /// UNKNOWN), and only then does this gate keep every request off. So a
 /// refusal does not by itself guarantee zero ad requests.
 ///
-/// The app keeps no consent cache of its own: before step 1 finishes
-/// nothing is initialized or requested. A failed update leaves the decision
-/// to the UMP SDK's own stored state ([AdConsent.canRequestAds]), as
-/// Google's samples do; without earlier consent that is false.
+/// The app keeps no consent cache of its own: step 2 only reads UMP's own
+/// stored state (false on a first launch, so nothing is initialized or
+/// requested before the update). A failed update also leaves the decision
+/// to that state, as Google's samples do.
 class AdsGate extends ChangeNotifier {
   final AdConsent? _consent;
   final Future<void> Function() _initializeSdk;
@@ -66,8 +70,9 @@ class AdsGate extends ChangeNotifier {
     final consent = _consent;
     if (consent == null) return;
     try {
-      final updated = await consent.requestUpdate();
+      final update = consent.requestUpdate();
       if (await consent.canRequestAds()) await _initialize();
+      final updated = await update;
       if (updated) await consent.showFormIfRequired();
       await _apply(await consent.canRequestAds());
       await _refreshPrivacyOptions();

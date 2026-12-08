@@ -7,6 +7,7 @@ import 'package:lv_book/features/ads/ads_gate.dart';
 /// after the form, and a log of the calls in order.
 class FakeAdConsent implements AdConsent {
   FakeAdConsent({
+    this.allowedBeforeUpdate = false,
     this.updateSucceeds = true,
     this.allowedAfterUpdate = true,
     bool? allowedAfterForm,
@@ -14,7 +15,14 @@ class FakeAdConsent implements AdConsent {
     this.optionsRequired = false,
   }) : allowedAfterForm = allowedAfterForm ?? allowedAfterUpdate;
 
+  /// UMP's stored result from an earlier session, read while the update is
+  /// still running.
+  bool allowedBeforeUpdate;
   bool updateSucceeds;
+
+  /// Results of successive privacy options forms (then [allowedAfterOptions]).
+  final optionsResults = <bool>[];
+  bool? _optionsValue;
   bool allowedAfterUpdate;
   bool allowedAfterForm;
   bool? allowedAfterOptions;
@@ -50,10 +58,10 @@ class FakeAdConsent implements AdConsent {
   Future<bool> canRequestAds() async {
     calls.add('canRequestAds');
     return switch (_stage) {
-      0 => false,
+      0 => allowedBeforeUpdate,
       1 => allowedAfterUpdate,
       2 => allowedAfterForm,
-      _ => allowedAfterOptions ?? allowedAfterForm,
+      _ => _optionsValue ?? allowedAfterOptions ?? allowedAfterForm,
     };
   }
 
@@ -64,6 +72,7 @@ class FakeAdConsent implements AdConsent {
   Future<void> showPrivacyOptions() async {
     calls.add('options');
     _stage = 3;
+    _optionsValue = optionsResults.isEmpty ? null : optionsResults.removeAt(0);
   }
 }
 

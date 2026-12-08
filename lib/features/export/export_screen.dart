@@ -17,6 +17,7 @@ import 'csv_exporter.dart';
 import 'xlsx_exporter.dart';
 import '../ads/ad_manager.dart';
 import '../ads/ad_providers.dart';
+import '../ads/ad_settings_repository.dart';
 import '../ads/ads_gate.dart';
 import '../ads/rewarded_unlock.dart';
 import '../analytics/analytics_events.dart';
@@ -32,6 +33,19 @@ import 'export_history_repository.dart';
 import 'profile_data.dart';
 import 'profile_pdf.dart';
 import 'profile_pro_gate_sheet.dart';
+
+/// Whether the export screen may request its interstitial now: ads exist
+/// on this platform, ad consent (UMP) / the SDK is ready ([adsReady]) and
+/// the daily cap allows one. Nothing is requested otherwise.
+@visibleForTesting
+Future<bool> mayRequestExportInterstitial({
+  required bool adsSupported,
+  required bool adsReady,
+  required AdSettingsRepository settings,
+}) async {
+  if (!adsSupported || !adsReady) return false;
+  return settings.canShowInterstitial();
+}
 
 class ExportScreen extends ConsumerStatefulWidget {
   final FieldBook fieldBook;
@@ -75,11 +89,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   }
 
   Future<void> _loadInterstitialAd() async {
-    if (!AdManager.supportsMobileAds) return;
-    // No request before ad consent allows it (UMP) and the SDK is ready.
-    if (!ref.read(adsReadyProvider)) return;
-    final settings = ref.read(adSettingsRepositoryProvider);
-    if (!await settings.canShowInterstitial()) return;
+    final allowed = await mayRequestExportInterstitial(
+      adsSupported: AdManager.supportsMobileAds,
+      adsReady: ref.read(adsReadyProvider),
+      settings: ref.read(adSettingsRepositoryProvider),
+    );
+    if (!allowed) return;
 
     InterstitialAd.load(
       adUnitId: AdManager.interstitialId,
@@ -125,6 +140,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Future<void> _showInterstitialAd() async {
     final ad = _interstitialAd;
     if (ad == null) return;
+    // Consent / SDK state may have changed since the ad was loaded.
+    if (!ref.read(adsReadyProvider)) {
+      await ad.dispose();
+      _interstitialAd = null;
+      return;
+    }
 
     final settings = ref.read(adSettingsRepositoryProvider);
     if (!await settings.canShowInterstitial()) {
