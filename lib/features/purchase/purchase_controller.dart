@@ -194,6 +194,22 @@ class PurchaseController extends ChangeNotifier {
   /// purchase stream, which must not count as a second failure.
   bool _attemptOpen = false;
 
+  /// `buyNonConsumable` has not returned yet. A product-less copy of a
+  /// billing result that arrives meanwhile is only remembered
+  /// ([_launchEcho]): the plugin may still reconnect and launch again
+  /// (SERVICE_DISCONNECTED), so it is not this attempt's outcome yet.
+  bool _launchInFlight = false;
+  PurchaseDetails? _launchEcho;
+
+  /// Set while a failed launch waits for Play's copy of the result on the
+  /// stream (it carries the response code, e.g. ITEM_ALREADY_OWNED).
+  Completer<PurchaseDetails>? _launchEchoWaiter;
+
+  /// How long a failed launch waits for that copy before it is logged as
+  /// `start_failed`. Billing posts it to the main looper right after
+  /// returning, so it normally arrives within milliseconds.
+  final Duration launchEchoWait;
+
   /// GA4 `purchase` events waiting for the product price (logged when the
   /// product loads).
   final _deferredPurchaseLogs = <PurchaseDetails>[];
@@ -233,6 +249,7 @@ class PurchaseController extends ChangeNotifier {
     ReportedPurchasesStore? reportedPurchasesStore,
     this.clock = DateTime.now,
     this.acknowledgeRetryDelays = defaultAcknowledgeRetryDelays,
+    this.launchEchoWait = const Duration(milliseconds: 1500),
   }) : reportedPurchasesStore =
            reportedPurchasesStore ?? MemoryReportedPurchasesStore(),
        _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
@@ -565,11 +582,15 @@ class PurchaseController extends ChangeNotifier {
     await _saveStartRecord(product);
     final purchaseParam = PurchaseParam(productDetails: product);
     bool started;
+    _launchInFlight = true;
+    _launchEcho = null;
     try {
       started = await _inAppPurchase.buyNonConsumable(
         purchaseParam: purchaseParam,
       );
     } catch (error) {
+      _launchInFlight = false;
+      _launchEcho = null;
       if (_closeAttempt()) {
         _logPurchaseFailed(AnalyticsValues.startFailed);
         _purchasePending = false;
@@ -578,15 +599,86 @@ class PurchaseController extends ChangeNotifier {
       _notify();
       return;
     }
+    _launchInFlight = false;
+    var echo = _launchEcho;
+    _launchEcho = null;
+    if (_disposed) return;
 
-    // Already settled by the purchase stream (its copy of the launch error
-    // can arrive before this result, e.g. "already owned"): nothing to add.
-    if (!started && _closeAttempt()) {
+    if (started) {
+      // The sheet is open. An error copy seen during the call belonged to
+      // a launch the plugin retried after reconnecting: the outcome comes
+      // later on the stream. A cancel can only be this attempt's own.
+      if (echo != null && echo.status == PurchaseStatus.canceled) {
+        await _settleFailedLaunch(echo);
+      }
+      return;
+    }
+
+    // Billing returns the error first and posts the same result to the
+    // purchase stream right after: wait briefly for that copy, so the
+    // outcome follows its response code (already owned, cancel, error).
+    if (echo == null && _attemptOpen) {
+      final waiter = _launchEchoWaiter = Completer<PurchaseDetails>();
+      try {
+        echo = await waiter.future.timeout(launchEchoWait);
+      } on TimeoutException {
+        // No copy: a plain launch failure.
+      } finally {
+        _launchEchoWaiter = null;
+      }
+      if (_disposed) return;
+    }
+    await _settleFailedLaunch(echo);
+  }
+
+  /// The single outcome of a launch that did not open the Play sheet, from
+  /// Play's copy of the result ([echo]) when there is one. No-op when the
+  /// attempt was already settled.
+  Future<void> _settleFailedLaunch(PurchaseDetails? echo) async {
+    if (!_attemptOpen) return;
+    if (echo == null) {
+      _closeAttempt();
       _logPurchaseFailed(AnalyticsValues.startFailed);
       _purchasePending = false;
       _setMessage(const PurchaseNotice(PurchaseNoticeCode.startFailed));
-      _notify();
+    } else if (echo.status == PurchaseStatus.canceled) {
+      _closeAttempt();
+      analytics.logEvent(AnalyticsEvents.proPurchaseCancelled);
+      unawaited(_clearStartRecord());
+      _purchasePending = false;
+      _setMessage(const PurchaseNotice(PurchaseNoticeCode.canceled));
+    } else if (_usesOwnedPurchasesQuery && _isAlreadyOwnedError(echo)) {
+      await _handleAlreadyOwned(echo);
+    } else {
+      _closeAttempt();
+      _logPurchaseFailed(AnalyticsValues.error);
+      _purchasePending = false;
+      _setMessage(
+        PurchaseNotice(PurchaseNoticeCode.purchaseError, echo.error?.message),
+      );
     }
+    _notify();
+  }
+
+  /// Takes a product-less error / cancel copy that belongs to the launch in
+  /// progress (see [_launchInFlight], [_launchEchoWaiter]). False when it
+  /// is not one and the stream handles it as usual.
+  bool _takeLaunchEcho(PurchaseDetails purchase) {
+    if (!_isLaunchEcho(purchase)) return false;
+    if (purchase.status != PurchaseStatus.error &&
+        purchase.status != PurchaseStatus.canceled) {
+      return false;
+    }
+    if (_launchInFlight) {
+      _launchEcho = purchase;
+      return true;
+    }
+    final waiter = _launchEchoWaiter;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.complete(purchase);
+      return true;
+    }
+    return false;
   }
 
   /// Ends the open purchase attempt; false when there was none (its outcome
@@ -614,6 +706,9 @@ class PurchaseController extends ChangeNotifier {
   /// the found order is never counted as a new sale.
   Future<void> _handleAlreadyOwned(PurchaseDetails purchase) async {
     if (_closeAttempt()) _logPurchaseFailed(AnalyticsValues.alreadyOwned);
+    // Buy and Restore stay locked while the owned purchases are checked.
+    _purchasePending = true;
+    _notify();
     await _clearStartRecord();
     final epoch = _grantEpoch;
     final result = await _queryOwnedPurchases();
@@ -976,6 +1071,7 @@ class PurchaseController extends ChangeNotifier {
     var entitlementChanged = false;
     for (final purchase in purchases) {
       final restoring = _restoreInProgress;
+      if (!restoring && _takeLaunchEcho(purchase)) continue;
       PurchaseDetails? saleToReport;
       _OrderDecision? saleDecision;
       if (purchase.status != PurchaseStatus.pending) _finishRestore();
