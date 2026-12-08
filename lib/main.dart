@@ -9,6 +9,7 @@ import 'features/ads/ad_manager.dart';
 import 'features/ads/ad_consent.dart';
 import 'features/ads/ads_gate.dart';
 import 'features/ads/app_open_startup.dart';
+import 'features/analytics/analytics_consent_link.dart';
 import 'features/analytics/analytics_providers.dart';
 import 'features/analytics/firebase_analytics_service.dart';
 import 'features/backup/auto_backup_service.dart';
@@ -48,9 +49,7 @@ void main() async {
     ),
   );
   // Usage statistics follow UMP too (EEA / UK / CH only with consent).
-  adsGate.addListener(
-    () => analytics.setConsentAllowed(adsGate.analyticsAllowed),
-  );
+  linkAnalyticsToAdsGate(adsGate, analytics);
   unawaited(adsGate.start());
   _runAutoBackup();
 }

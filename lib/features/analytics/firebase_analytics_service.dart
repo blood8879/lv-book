@@ -35,15 +35,15 @@ class FirebaseAnalyticsService implements AnalyticsService {
   /// Startup: collection off until the switch and UMP decided.
   Future<void> holdUntilDecided() => _collection.holdUntilDecided();
 
+  /// Runs [action] once Firebase is up and collection is decided on (kept
+  /// until then, dropped if the decision is off; see
+  /// [AnalyticsCollectionApplier.dispatch]).
   void _run(Future<void> Function(FirebaseAnalytics analytics) action) {
-    unawaited(
-      _ready
-          .then((analytics) async {
-            if (analytics != null) await action(analytics);
-          })
-          .catchError((Object error) {
-            debugPrint('Analytics call failed: $error');
-          }),
+    _guard(
+      _collection.dispatch(() async {
+        final analytics = await _ready;
+        if (analytics != null) await action(analytics);
+      }),
     );
   }
 

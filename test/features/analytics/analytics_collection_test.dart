@@ -99,6 +99,83 @@ void main() {
     expect(sink.calls, containsAllInOrder(['grant', 'collection:true']));
     expect(sink.grants, 1);
   });
+
+  group('calls before the decision (cross-check B1)', () {
+    Future<void> event(String name) =>
+        applier.dispatch(() async => sink.calls.add('event:$name'));
+
+    test(
+      'kept, then sent in order right after consent + collection on',
+      () async {
+        await applier.holdUntilDecided();
+        await event('app_open_ad_skipped');
+        await event('is_pro');
+        await event('screen_view');
+        await applier.setUserEnabled(true);
+        expect(sink.calls, ['collection:false']);
+        expect(applier.pendingCount, 3);
+
+        await applier.setConsentAllowed(true);
+        expect(sink.calls, [
+          'collection:false',
+          'grant',
+          'collection:true',
+          'event:app_open_ad_skipped',
+          'event:is_pro',
+          'event:screen_view',
+        ]);
+        expect(applier.pendingCount, 0);
+
+        await event('later');
+        expect(sink.calls.last, 'event:later');
+      },
+    );
+
+    test('dropped when the decision is off (EEA without consent)', () async {
+      await applier.holdUntilDecided();
+      await event('a');
+      await applier.setUserEnabled(true);
+      await applier.setConsentAllowed(false);
+      await event('b');
+      expect(sink.calls.where((c) => c.startsWith('event:')), isEmpty);
+      expect(applier.pendingCount, 0);
+    });
+
+    test('switch off decides "off" even before UMP answers', () async {
+      await event('a');
+      await applier.setUserEnabled(false);
+      expect(applier.pendingCount, 0);
+      await applier.setConsentAllowed(true);
+      expect(sink.calls.where((c) => c.startsWith('event:')), isEmpty);
+    });
+
+    test('at most maxPending kept (the earliest)', () async {
+      for (var i = 0; i < AnalyticsCollectionApplier.maxPending + 20; i++) {
+        await event('e$i');
+      }
+      expect(applier.pendingCount, AnalyticsCollectionApplier.maxPending);
+      await applier.setUserEnabled(true);
+      await applier.setConsentAllowed(true);
+      final sent = sink.calls.where((c) => c.startsWith('event:')).toList();
+      expect(sent.length, AnalyticsCollectionApplier.maxPending);
+      expect(sent.first, 'event:e0');
+    });
+
+    test('never decided (offline first launch): kept, never sent', () async {
+      await applier.holdUntilDecided();
+      await applier.setUserEnabled(true);
+      await event('a');
+      expect(applier.pendingCount, 1);
+      expect(sink.calls.where((c) => c.startsWith('event:')), isEmpty);
+    });
+
+    test('debug builds: dropped', () async {
+      final debug = AnalyticsCollectionApplier(sink, forceDisabled: true);
+      await debug.dispatch(() async => sink.calls.add('event:x'));
+      expect(debug.pendingCount, 0);
+      expect(sink.calls, isEmpty);
+    });
+  });
 }
 
 class _Sink implements AnalyticsCollectionSink {

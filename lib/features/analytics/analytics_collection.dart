@@ -18,6 +18,13 @@
 /// - not allowed (no consent, refused, withdrawn, switch off):
 ///   `setAnalyticsCollectionEnabled(false)` only, never consent denied (B1).
 ///   With collection off FA records and sends nothing.
+///
+/// Events, screen views, user properties and purchases that arrive before
+/// both inputs are known (Firebase starts with collection off, UMP answers
+/// after its update) are kept in memory, at most [AnalyticsCollectionApplier
+/// .maxPending]: sent in order right after collection is turned on, dropped
+/// when the decision is "off". If no decision ever comes (e.g. offline first
+/// launch) they are lost with the session.
 library;
 
 /// The two Firebase switches this decision uses (fake in tests).
@@ -37,8 +44,15 @@ class AnalyticsCollectionApplier {
 
   AnalyticsCollectionApplier(this._sink, {required this.forceDisabled});
 
+  /// Calls kept while undecided.
+  static const maxPending = 100;
+
   bool? _userEnabled;
-  bool _consentAllowed = false;
+  bool? _consentAllowed;
+  final _pending = <Future<void> Function()>[];
+
+  /// Calls waiting for the decision (tests).
+  int get pendingCount => _pending.length;
   bool _storageGranted = false;
   bool? _collecting;
 
@@ -76,18 +90,45 @@ class AnalyticsCollectionApplier {
     return next;
   }
 
+  bool get _on =>
+      !forceDisabled && _userEnabled == true && _consentAllowed == true;
+
+  bool get _decidedOff =>
+      forceDisabled || _userEnabled == false || _consentAllowed == false;
+
+  /// Sends one analytics call ([send]) when collection is on, keeps it while
+  /// undecided, drops it when the decision is "off". In call order with the
+  /// on / off changes.
+  Future<void> dispatch(Future<void> Function() send) => _enqueue(() async {
+    if (_collecting == true && _on) return send();
+    if (_decidedOff) return;
+    if (_pending.length < maxPending) _pending.add(send);
+  });
+
   Future<void> _applyNow() async {
-    final on = !forceDisabled && _userEnabled == true && _consentAllowed;
+    final on = _on;
     if (on) {
       if (!_storageGranted) {
         await _sink.grantAnalyticsStorage();
         _storageGranted = true;
       }
       if (_collecting != true) await _sink.setCollectionEnabled(true);
-    } else if (_collecting != false) {
+      _collecting = true;
+      // What arrived before the decision, in order, now that FA records.
+      final waiting = List.of(_pending);
+      _pending.clear();
+      for (final send in waiting) {
+        try {
+          await send();
+        } catch (_) {}
+      }
+      return;
+    }
+    if (_collecting != false) {
       // Never analytics_storage denied here (B1): collection off is enough.
       await _sink.setCollectionEnabled(false);
     }
-    _collecting = on;
+    _collecting = false;
+    if (_decidedOff) _pending.clear();
   }
 }

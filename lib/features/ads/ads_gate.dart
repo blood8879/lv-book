@@ -53,6 +53,7 @@ class AdsGate extends ChangeNotifier {
   bool _sdkInitialized = false;
   bool _privacyOptionsRequired = false;
   bool _analyticsAllowed = false;
+  bool _analyticsDecided = false;
   bool _disposed = false;
   Future<void>? _starting;
   Future<void>? _initializing;
@@ -67,6 +68,10 @@ class AdsGate extends ChangeNotifier {
   /// consent given). False until the consent flow decided, and whenever UMP
   /// cannot tell. The usage-statistics switch applies on top.
   bool get analyticsAllowed => _analyticsAllowed;
+
+  /// The consent flow has given an analytics answer ([analyticsAllowed] is
+  /// meaningful; before that "false" only means "not decided yet").
+  bool get analyticsDecided => _analyticsDecided;
 
   /// Runs the consent flow once per process (later calls share it). Never
   /// throws.
@@ -159,7 +164,8 @@ class AdsGate extends ChangeNotifier {
     if (consent == null) return;
     final allowed =
         await consent.analyticsConsent() == AnalyticsConsent.allowed;
-    if (allowed == _analyticsAllowed) return;
+    if (_analyticsDecided && allowed == _analyticsAllowed) return;
+    _analyticsDecided = true;
     _analyticsAllowed = allowed;
     _notify();
   }
