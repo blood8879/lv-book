@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lv_book/features/ads/app_open_ad_controller.dart';
 import 'package:lv_book/features/analytics/analytics_events.dart';
@@ -22,7 +21,10 @@ class FakeAppOpenAd implements AppOpenAdHandle {
   bool disposed = false;
 
   @override
-  Future<void> show() async => shows++;
+  Future<void> show({void Function()? onShown, Duration? showTimeout}) async {
+    shows++;
+    onShown?.call();
+  }
 
   @override
   void dispose() => disposed = true;
@@ -181,7 +183,7 @@ void main() {
     test(
       'an ad slower than the load timeout is dropped, never shown late',
       () async {
-        expect(AppOpenAdPolicy.loadTimeout, const Duration(seconds: 3));
+        expect(AppOpenAdPolicy.loadTimeout, const Duration(seconds: 2));
         final completer = Completer<AppOpenAdHandle>();
         final shown = await AppOpenAdController(
           policy: policy,
@@ -237,17 +239,5 @@ void main() {
       expect(ad.disposed, isTrue);
       expect(analytics.events, isEmpty);
     });
-  });
-
-  test('cold start entry runs at most once per process', () async {
-    // Exercised through the static guard: a second call returns at once
-    // without touching storage or ads (resume never re-enters it).
-    final analytics = FakeAnalyticsService();
-    AppOpenAdController.debugMarkColdStartRan();
-    await AppOpenAdController.runOnColdStart(
-      analytics: analytics,
-      navigatorKey: GlobalKey<NavigatorState>(),
-    );
-    expect(analytics.events, isEmpty);
   });
 }

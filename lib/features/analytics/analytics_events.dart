@@ -36,8 +36,8 @@
 /// | `rewarded_ad_shown`       | `feature`                                           | `RewardedUnlockFlow` |
 /// | `rewarded_ad_earned`      | `feature`                                           | `RewardedUnlockFlow` (once per attempt) |
 /// | `rewarded_ad_failed`      | `feature`, `reason` (load_failed/timeout/show_failed/not_earned) | `RewardedUnlockFlow` |
-/// | `app_open_ad_shown`       | –                                                   | `AppOpenAdController` (cold start) |
-/// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy) | `AppOpenAdController` (not logged for Pro / no unit) |
+/// | `app_open_ad_shown`       | –                                                   | `AppOpenAdController`: cold start, over the start splash (`AppOpenStartup`) |
+/// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy) | `AppOpenAdController` (not logged for Pro / no unit); new_user/onboarding/cooldown = no splash, timeout = not ready within the 2 s splash, busy = app left the foreground |
 /// | `sample_fieldbook_opened` | –                                                   | home empty state: sample opened in the editor |
 /// | `onboarding_step`         | `step` ([AnalyticsValues] `step*`)                  | first-use flow: new project → first book sheet, empty-state CTAs, editor next-step hint, sample guide |
 ///
