@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 /**
  * Draws edge-to-edge (behind the status and navigation bars) on every Android
@@ -19,6 +21,32 @@ import io.flutter.embedding.android.FlutterActivity
  * icon brightness per theme.
  */
 class MainActivity : FlutterActivity() {
+    // UMP writes the IAB TCF / consent mode values to the app's default
+    // SharedPreferences; Dart reads them to decide whether usage statistics
+    // may be collected (lib/features/ads/ad_consent.dart). Read-only.
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONSENT_STORE)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "read") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val prefs = getSharedPreferences(
+                    "${packageName}_preferences",
+                    MODE_PRIVATE,
+                )
+                val all = prefs.all
+                result.success(
+                    mapOf(
+                        "purposeConsents" to all["IABTCF_PurposeConsents"]?.toString(),
+                        "consentModeValues" to all["UMP_consentModeValues"]?.toString(),
+                        "gdprApplies" to all["IABTCF_gdprApplies"]?.toString(),
+                    ),
+                )
+            }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyEdgeToEdge()
@@ -60,6 +88,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
+        const val CONSENT_STORE = "com.lvbook.lv_book/consent_store"
+
         // Same scrims as androidx.activity.EdgeToEdge.
         val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)

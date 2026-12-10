@@ -17,6 +17,8 @@ import 'csv_exporter.dart';
 import 'xlsx_exporter.dart';
 import '../ads/ad_manager.dart';
 import '../ads/ad_providers.dart';
+import '../ads/ad_settings_repository.dart';
+import '../ads/ads_gate.dart';
 import '../ads/rewarded_unlock.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_providers.dart';
@@ -31,6 +33,39 @@ import 'export_history_repository.dart';
 import 'profile_data.dart';
 import 'profile_pdf.dart';
 import 'profile_pro_gate_sheet.dart';
+
+/// Whether the export screen may request its interstitial now: ads exist
+/// on this platform, ad consent (UMP) / the SDK is ready ([adsReady]) and
+/// the daily cap allows one. Nothing is requested otherwise.
+@visibleForTesting
+Future<bool> mayRequestExportInterstitial({
+  required bool adsSupported,
+  required bool adsReady,
+  required AdSettingsRepository settings,
+}) async {
+  if (!adsSupported || !adsReady) return false;
+  return settings.canShowInterstitial();
+}
+
+/// Shows the loaded export interstitial only if ads are still allowed
+/// ([adsReady]: consent / SDK state may have changed since it was loaded)
+/// and the daily cap allows it; otherwise disposes it. Returns whether it
+/// was shown.
+@visibleForTesting
+Future<bool> showExportInterstitialIfAllowed({
+  required bool Function() adsReady,
+  required AdSettingsRepository settings,
+  required Future<void> Function() show,
+  required Future<void> Function() dispose,
+}) async {
+  if (!adsReady() || !await settings.canShowInterstitial()) {
+    await dispose();
+    return false;
+  }
+  await settings.recordInterstitialShown();
+  await show();
+  return true;
+}
 
 class ExportScreen extends ConsumerStatefulWidget {
   final FieldBook fieldBook;
@@ -74,9 +109,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   }
 
   Future<void> _loadInterstitialAd() async {
-    if (!AdManager.supportsMobileAds) return;
-    final settings = ref.read(adSettingsRepositoryProvider);
-    if (!await settings.canShowInterstitial()) return;
+    final allowed = await mayRequestExportInterstitial(
+      adsSupported: AdManager.supportsMobileAds,
+      adsReady: ref.read(adsReadyProvider),
+      settings: ref.read(adSettingsRepositoryProvider),
+    );
+    if (!allowed) return;
 
     InterstitialAd.load(
       adUnitId: AdManager.interstitialId,
@@ -122,17 +160,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Future<void> _showInterstitialAd() async {
     final ad = _interstitialAd;
     if (ad == null) return;
-
-    final settings = ref.read(adSettingsRepositoryProvider);
-    if (!await settings.canShowInterstitial()) {
-      await ad.dispose();
-      _interstitialAd = null;
-      return;
-    }
-
-    await settings.recordInterstitialShown();
-    await ad.show();
     _interstitialAd = null;
+    await showExportInterstitialIfAllowed(
+      adsReady: () => ref.read(adsReadyProvider),
+      settings: ref.read(adSettingsRepositoryProvider),
+      show: ad.show,
+      dispose: ad.dispose,
+    );
   }
 
   /// Review first, then the interstitial (see

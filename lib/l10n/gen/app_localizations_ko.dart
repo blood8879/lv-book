@@ -1951,6 +1951,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickMemoTitle => '빠른 메모';
 
   @override
+  String get settingsAdPrivacySubtitle => '광고와 사용 통계에 대한 동의 선택을 확인하거나 바꿉니다.';
+
+  @override
+  String get settingsAdPrivacyTitle => '광고 개인정보 설정';
+
+  @override
   String get settingsAdsRemovedActiveSubtitle => '구매 상태가 적용되어 광고가 표시되지 않습니다.';
 
   @override

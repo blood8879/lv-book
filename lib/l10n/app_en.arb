@@ -1955,6 +1955,14 @@
   "quickMemoSavedMessage": "Memo saved.",
   "quickMemoTextHint": "Type a memo (optional)",
   "quickMemoTitle": "Quick memo",
+  "settingsAdPrivacySubtitle": "Review or change your consent choices for ads and usage statistics.",
+  "@settingsAdPrivacySubtitle": {
+    "description": "Subtitle of the ad privacy settings entry: the UMP choices cover ads and, in the EEA / UK / CH, usage statistics (Google Analytics)."
+  },
+  "settingsAdPrivacyTitle": "Ad privacy settings",
+  "@settingsAdPrivacyTitle": {
+    "description": "Settings entry that opens Google's ad consent (privacy options) form; shown only where consent is required (EEA, UK, Switzerland)."
+  },
   "settingsAdsRemovedActiveSubtitle": "Your purchase is applied, so no ads are shown.",
   "settingsAdsRemovedChecking": "Checking ad removal status",
   "settingsAdsRemovedCheckingSubtitle": "Checking the store and local entitlement.",

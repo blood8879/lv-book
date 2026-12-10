@@ -15,8 +15,13 @@ abstract class AnalyticsService {
   void logScreenView(String screenName);
 
   /// Turns collection on or off (the user's "Share usage statistics" switch).
-  /// Debug builds stay off regardless.
+  /// Debug builds stay off regardless. Collection also needs
+  /// [setConsentAllowed].
   void setCollectionEnabled(bool enabled);
+
+  /// UMP's analytics decision (owner decision 2026-12-08: EEA / UK / CH only
+  /// with consent). Collection runs only when this and the switch allow it.
+  void setConsentAllowed(bool allowed);
 
   /// Sets a user property such as `is_pro`; null clears it.
   void setUserProperty(String name, String? value);
@@ -63,6 +68,9 @@ class NoopAnalyticsService implements AnalyticsService {
 
   @override
   void setCollectionEnabled(bool enabled) {}
+
+  @override
+  void setConsentAllowed(bool allowed) {}
 
   @override
   void setUserProperty(String name, String? value) {}

@@ -17,6 +17,7 @@ class FakeAnalyticsService implements AnalyticsService {
   final events = <LoggedEvent>[];
   final screens = <String>[];
   final collection = <bool>[];
+  final consentAllowed = <bool>[];
   final userProperties = <String, String?>{};
   final purchases = <LoggedPurchase>[];
 
@@ -39,6 +40,9 @@ class FakeAnalyticsService implements AnalyticsService {
 
   @override
   void setCollectionEnabled(bool enabled) => collection.add(enabled);
+
+  @override
+  void setConsentAllowed(bool allowed) => consentAllowed.add(allowed);
 
   @override
   void setUserProperty(String name, String? value) {

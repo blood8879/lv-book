@@ -37,7 +37,7 @@
 /// | `rewarded_ad_earned`      | `feature`                                           | `RewardedUnlockFlow` (once per attempt) |
 /// | `rewarded_ad_failed`      | `feature`, `reason` (load_failed/timeout/show_failed/not_earned) | `RewardedUnlockFlow` |
 /// | `app_open_ad_shown`       | –                                                   | `AppOpenAdController`: cold start, over the start splash (`AppOpenStartup`) |
-/// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy) | `AppOpenAdController` (not logged for Pro / no unit); new_user/onboarding/cooldown = no splash, timeout = not ready within the 2 s splash, busy = app left the foreground |
+/// | `app_open_ad_skipped`     | `reason` (new_user/onboarding/cooldown/timeout/load_failed/busy/ads_not_ready) | `AppOpenAdController` (not logged for Pro / no unit); new_user/onboarding/cooldown = no splash, timeout = not ready within the 2 s splash, busy = app left the foreground, ads_not_ready = ad consent (UMP) / SDK not ready within the splash (no request) |
 /// | `sample_fieldbook_opened` | –                                                   | home empty state: sample opened in the editor |
 /// | `onboarding_step`         | `step` ([AnalyticsValues] `step*`)                  | first-use flow: new project → first book sheet, empty-state CTAs, editor next-step hint, sample guide |
 ///
@@ -239,6 +239,7 @@ abstract final class AnalyticsValues {
   static const onboarding = 'onboarding';
   static const cooldown = 'cooldown';
   static const busy = 'busy';
+  static const adsNotReady = 'ads_not_ready';
   // onboarding_step.step
   /// New project created → its first level book sheet opened automatically.
   static const stepFirstFieldbookPrompt = 'first_fieldbook_prompt';
@@ -313,6 +314,7 @@ abstract final class AnalyticsValues {
     onboarding,
     cooldown,
     busy,
+    adsNotReady,
     trueValue,
     falseValue,
     stepFirstFieldbookPrompt,

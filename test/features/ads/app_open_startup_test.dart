@@ -4,11 +4,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lv_book/app.dart';
+import 'package:lv_book/features/ads/ads_gate.dart';
 import 'package:lv_book/features/ads/app_open_ad_controller.dart';
 import 'package:lv_book/features/ads/app_open_startup.dart';
 import 'package:lv_book/features/analytics/analytics_events.dart';
 
 import '../analytics/fake_analytics_service.dart';
+import 'fake_ad_consent.dart';
 
 class _MemoryStore implements AppOpenAdStore {
   final values = <String, String>{};
@@ -115,7 +117,8 @@ void main() {
     _FakeLoader? loader, {
     bool sdkReady = true,
     Future<bool> Function()? proCheck,
-  }) => AppOpenStartup.decideWith(
+    AdsGate? adsGate,
+  }) async => AppOpenStartup.decideWith(
     (canShowNow) => AppOpenAdController(
       policy: AppOpenAdPolicy(store: store),
       loader: loader,
@@ -124,7 +127,7 @@ void main() {
       hasFieldBook: () async => hasFieldBook,
       canShowNow: canShowNow,
     ),
-    isAdsReady: () => sdkReady,
+    adsGate: adsGate ?? (sdkReady ? await readyAdsGate() : AdsGate.disabled()),
   );
 
   final splash = find.byKey(const ValueKey('app-open-splash'));
@@ -168,20 +171,6 @@ void main() {
       expect(startup.splashVisible.value, isTrue);
       expect(loader.loads, 0);
     });
-
-    test(
-      'without an initialized ads SDK there is no splash and no request',
-      () async {
-        final loader = _FakeLoader(() async => _FakeAd());
-        final startup = await decide(loader, sdkReady: false);
-        expect(startup.showsSplash, isFalse);
-        expect(await startup.run(), isFalse);
-        expect(loader.loads, 0);
-        // Not even the launch is counted or logged.
-        expect(store.values[AppOpenAdPolicy.launchCountKey], '3');
-        expect(analytics.events, isEmpty);
-      },
-    );
   });
 
   testWidgets('ad ready in time: shown over the splash, splash gone after it', (
@@ -366,6 +355,97 @@ void main() {
     await tester.pump();
     expect(splash, findsNothing);
     expect(ad.disposed, isTrue);
+  });
+
+  group('ad consent (AdsGate)', () {
+    testWidgets('consent / SDK never ready: no request, splash gone at 2 s', (
+      tester,
+    ) async {
+      final loader = _FakeLoader(() async => _FakeAd());
+      final startup = await decide(loader, sdkReady: false);
+      expect(startup.showsSplash, isTrue, reason: 'policy allows an ad');
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 1900));
+      expect(splash, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(splash, findsNothing);
+      expect(loader.loads, 0);
+      expect(analytics.named(AnalyticsEvents.appOpenAdSkipped).single.params, {
+        AnalyticsParams.reason: AnalyticsValues.adsNotReady,
+      });
+    });
+
+    testWidgets('consent arriving within the splash: the ad loads after it', (
+      tester,
+    ) async {
+      final consent = FakeAdConsent()..updateGate = Completer<void>();
+      final gate = AdsGate(consent: consent, initializeSdk: () async {});
+      final ad = _FakeAd();
+      final loader = _FakeLoader(() async => ad);
+      final startup = await decide(loader, adsGate: gate);
+      await pumpApp(tester, startup);
+      unawaited(gate.start());
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(loader.loads, 0, reason: 'no request before consent');
+
+      consent.updateGate!.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(loader.loads, 1);
+      expect(ad.shows, 1);
+      ad.close();
+      await tester.pump();
+      expect(splash, findsNothing);
+    });
+
+    testWidgets('UMP not allowing requests (no choice yet): no request', (
+      tester,
+    ) async {
+      final gate = AdsGate(
+        consent: FakeAdConsent(allowedAfterUpdate: false),
+        initializeSdk: () async {},
+      );
+      final loader = _FakeLoader(() async => _FakeAd());
+      final startup = await decide(loader, adsGate: gate);
+      await pumpApp(tester, startup);
+      unawaited(gate.start());
+      await tester.pump(const Duration(seconds: 3));
+      expect(loader.loads, 0);
+      expect(splash, findsNothing);
+    });
+  });
+
+  group('cross-check S5 (ads stop while the ad loads)', () {
+    testWidgets('allowed from the stored state, then not allowed after the '
+        'update: the late ad is dropped, never shown', (tester) async {
+      final consent = FakeAdConsent(
+        allowedBeforeUpdate: true,
+        allowedAfterUpdate: false,
+        allowedAfterForm: false,
+      )..updateGate = Completer<void>();
+      final gate = AdsGate(consent: consent, initializeSdk: () async {});
+      unawaited(gate.start());
+      await tester.pump();
+      expect(gate.ready, isTrue);
+
+      final ad = _FakeAd();
+      final startup = await decide(
+        _FakeLoader(
+          () => Future.delayed(const Duration(milliseconds: 500), () => ad),
+        ),
+        adsGate: gate,
+      );
+      await pumpApp(tester, startup);
+      await tester.pump(const Duration(milliseconds: 200));
+      consent.updateGate!.complete();
+      await tester.pump();
+      expect(gate.ready, isFalse);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(ad.shows, 0);
+      expect(ad.disposed, isTrue);
+      expect(splash, findsNothing);
+    });
   });
 
   group('cross-check S4 (show called near the deadline)', () {

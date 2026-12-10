@@ -67,3 +67,12 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Only for LvBookApplication: turn Analytics collection off natively at
+    // process start (before Dart decides with UMP). Same BoM as the
+    // firebase_core plugin (FirebaseSDKVersion in its gradle.properties), so
+    // no second Firebase version enters the build.
+    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation("com.google.firebase:firebase-analytics")
+}
