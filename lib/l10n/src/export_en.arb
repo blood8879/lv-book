@@ -1,0 +1,484 @@
+{
+  "@@locale": "en",
+  "exportDocTitle": "Differential leveling level book",
+  "@exportDocTitle": {
+    "description": "Title printed at the top of the exported PDF/CSV level book."
+  },
+  "exportDocTitleWithTemplate": "Differential leveling level book · {template}",
+  "@exportDocTitleWithTemplate": {
+    "description": "PDF title with the selected document template name.",
+    "placeholders": {
+      "template": {
+        "type": "String"
+      }
+    }
+  },
+  "exportLabelValue": "{label}: {value}",
+  "@exportLabelValue": {
+    "description": "A label/value pair in an exported document.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "exportCheckValue": "{label} = {value}",
+  "@exportCheckValue": {
+    "description": "An arithmetic-check line in the PDF, e.g. 'ΣBS = 2.700'. Value is preformatted.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFieldCompany": "Company",
+  "@exportFieldCompany": {
+    "description": "Exported document field: company name."
+  },
+  "exportCompanyNotSet": "Company name not set",
+  "@exportCompanyNotSet": {
+    "description": "PDF header when Pro branding is on but no company name was entered."
+  },
+  "exportFieldAuthor": "Prepared by",
+  "@exportFieldAuthor": {
+    "description": "Exported document field: author."
+  },
+  "exportFieldTitle": "Level book",
+  "@exportFieldTitle": {
+    "description": "Exported document field: level book title."
+  },
+  "exportFieldDate": "Date",
+  "@exportFieldDate": {
+    "description": "Exported document field: survey date."
+  },
+  "exportFieldStartBm": "Start BM",
+  "@exportFieldStartBm": {
+    "description": "Exported document field: starting benchmark."
+  },
+  "exportFieldBmElevation": "BM elevation",
+  "@exportFieldBmElevation": {
+    "description": "Exported document field: starting benchmark elevation."
+  },
+  "exportFieldMemo": "Memo",
+  "@exportFieldMemo": {
+    "description": "Exported document field: level book memo."
+  },
+  "exportFieldSurveyor": "Surveyor",
+  "@exportFieldSurveyor": {
+    "description": "Exported document field."
+  },
+  "exportFieldChecker": "Checker",
+  "@exportFieldChecker": {
+    "description": "Exported document field."
+  },
+  "exportFieldInstrument": "Instrument",
+  "@exportFieldInstrument": {
+    "description": "Exported document field."
+  },
+  "exportFieldWeather": "Weather",
+  "@exportFieldWeather": {
+    "description": "Exported document field."
+  },
+  "exportFieldSection": "Section",
+  "@exportFieldSection": {
+    "description": "Exported document field: work section."
+  },
+  "exportFieldJobNumber": "Job no.",
+  "@exportFieldJobNumber": {
+    "description": "Exported document field: job number."
+  },
+  "exportFieldReviewStatus": "Review status",
+  "@exportFieldReviewStatus": {
+    "description": "Exported document field."
+  },
+  "exportFieldReviewMemo": "Review memo",
+  "@exportFieldReviewMemo": {
+    "description": "Exported document field."
+  },
+  "exportFieldReviewDate": "Review date",
+  "@exportFieldReviewDate": {
+    "description": "Exported document field."
+  },
+  "exportReviewStatusDraft": "Draft",
+  "@exportReviewStatusDraft": {
+    "description": "Review status in exported documents."
+  },
+  "exportReviewStatusReviewed": "Reviewed",
+  "@exportReviewStatusReviewed": {
+    "description": "Review status in exported documents."
+  },
+  "exportReviewStatusNeedsCheck": "Needs check",
+  "@exportReviewStatusNeedsCheck": {
+    "description": "Review status in exported documents."
+  },
+  "exportColumnNo": "No.",
+  "@exportColumnNo": {
+    "description": "Measurement table column: row number."
+  },
+  "exportColumnStation": "Station",
+  "@exportColumnStation": {
+    "description": "Measurement table column: station name."
+  },
+  "exportColumnBs": "BS",
+  "@exportColumnBs": {
+    "description": "Measurement table column: backsight."
+  },
+  "exportColumnFs": "FS",
+  "@exportColumnFs": {
+    "description": "Measurement table column: foresight."
+  },
+  "exportColumnHi": "HI",
+  "@exportColumnHi": {
+    "description": "Measurement table column: height of instrument."
+  },
+  "exportColumnRl": "RL",
+  "@exportColumnRl": {
+    "description": "Measurement table column: reduced level."
+  },
+  "exportColumnRemarks": "Remarks",
+  "@exportColumnRemarks": {
+    "description": "Measurement table column: remarks (TP marker)."
+  },
+  "exportCheckTitle": "Arithmetic check",
+  "@exportCheckTitle": {
+    "description": "Title of the arithmetic check box."
+  },
+  "exportCheckDifference": "Difference",
+  "@exportCheckDifference": {
+    "description": "Arithmetic check: ΣBS − ΣFS."
+  },
+  "exportCheckStartRl": "Start RL",
+  "@exportCheckStartRl": {
+    "description": "Arithmetic check: first reduced level."
+  },
+  "exportCheckFinalRl": "Final RL",
+  "@exportCheckFinalRl": {
+    "description": "Arithmetic check: final reduced level."
+  },
+  "exportCheckMisclosure": "Misclosure",
+  "@exportCheckMisclosure": {
+    "description": "Misclosure = Final RL - closing RL (4 decimals, signed)."
+  },
+  "exportCheckResult": "Result",
+  "@exportCheckResult": {
+    "description": "Arithmetic check judgement label. Never 'Pass/Fail'."
+  },
+  "exportSignaturePrepared": "Prepared",
+  "@exportSignaturePrepared": {
+    "description": "PDF signature box."
+  },
+  "exportSignatureChecked": "Checked",
+  "@exportSignatureChecked": {
+    "description": "PDF signature box."
+  },
+  "exportSignatureApproved": "Approved",
+  "@exportSignatureApproved": {
+    "description": "PDF signature box."
+  },
+  "exportManifestTitle": "Lv Book submission package",
+  "@exportManifestTitle": {
+    "description": "First line of the submission package manifest."
+  },
+  "exportManifestSite": "Site: {name}",
+  "@exportManifestSite": {
+    "description": "Manifest: site name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportManifestSiteNotSet": "Site name not set",
+  "@exportManifestSiteNotSet": {
+    "description": "Manifest: no site name."
+  },
+  "exportManifestFileCount": "Files: {count}",
+  "@exportManifestFileCount": {
+    "description": "Manifest: number of files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportManifestFieldBookLine": "- {title}: {count, plural, =1{1 station} other{{count} stations}}, review status {status}",
+  "@exportManifestFieldBookLine": {
+    "description": "Manifest: one level book line.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "exportManifestIncludedFiles": "Included files",
+  "@exportManifestIncludedFiles": {
+    "description": "Manifest: heading for the file list."
+  },
+  "exportPackageNoFiles": "There are no files to package.",
+  "@exportPackageNoFiles": {
+    "description": "Submission package error."
+  },
+  "exportPackageZipError": "Couldn't create the submission package ZIP.",
+  "@exportPackageZipError": {
+    "description": "Submission package error."
+  },
+  "exportPackageNoFieldBooks": "There are no level books to package.",
+  "@exportPackageNoFieldBooks": {
+    "description": "Submission package error."
+  },
+  "exportSummaryNoSelection": "Select level books to summarize.",
+  "@exportSummaryNoSelection": {
+    "description": "Summary report error."
+  },
+  "exportSummaryFileSuffix": "summary",
+  "@exportSummaryFileSuffix": {
+    "description": "Word appended to the summary CSV file name ('<site>_summary.csv')."
+  },
+  "exportScreenTitle": "Export",
+  "@exportScreenTitle": {
+    "description": "Export screen title."
+  },
+  "exportSharePdfTooltip": "Share PDF",
+  "exportShareCsvTooltip": "Share CSV",
+  "exportPdfError": "Couldn't create the PDF: {error}",
+  "@exportPdfError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportCsvError": "Couldn't create the CSV: {error}",
+  "@exportCsvError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBulkTitle": "Bulk export",
+  "@exportBulkTitle": {
+    "description": "Bulk export screen title."
+  },
+  "exportBulkDeselectAll": "Clear",
+  "@exportBulkDeselectAll": {
+    "description": "App bar action: deselect all."
+  },
+  "exportBulkSelectAll": "All",
+  "@exportBulkSelectAll": {
+    "description": "App bar action: select all."
+  },
+  "exportBulkShareButton": "{count, plural, =1{Share 1 level book} other{Share {count} level books}}",
+  "@exportBulkShareButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBulkProOnlyTitle": "Pro feature",
+  "exportBulkProOnlyBody": "Share several level books as PDF/CSV/Excel at once.",
+  "exportBulkProGetButton": "Get Pro",
+  "@exportBulkProGetButton": {
+    "description": "Bulk export lock banner button that opens the Pro purchase screen (one-time purchase)."
+  },
+  "exportBulkFormatBoth": "Both",
+  "@exportBulkFormatBoth": {
+    "description": "Bulk export format segment: PDF and CSV."
+  },
+  "exportBulkManifestTitle": "Include submission package manifest",
+  "exportBulkManifestSubtitle": "Lists the selected level books, generated files and station counts.",
+  "exportBulkSummaryTitle": "Include check/submission summary CSV",
+  "exportBulkSummarySubtitle": "Puts each level book's BM, section, misclosure and result in one file.",
+  "exportBulkNothingToExport": "No selected level book has data to export",
+  "exportBulkShared": "{count, plural, =1{Shared 1 file} other{Shared {count} files}}",
+  "@exportBulkShared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBulkError": "Bulk export didn't complete: {error}",
+  "@exportBulkError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBulkProRequired": "Available with Lv Book Pro (one-time purchase).",
+  "@exportBulkProRequired": {
+    "description": "Shown when a non-Pro user tries bulk export."
+  },
+  "exportImportUtf8Only": "Only UTF-8 CSV is supported. Some characters are garbled, so the file can't be imported. In Excel, save it again as \"CSV UTF-8 (Comma delimited)\".",
+  "@exportImportUtf8Only": {
+    "description": "CSV import error: not UTF-8."
+  },
+  "exportImportDefaultTitle": "Imported level book",
+  "@exportImportDefaultTitle": {
+    "description": "Title for an imported level book when the CSV has none."
+  },
+  "exportImportDateUnrecognized": "Couldn't read the date \"{value}\", so it was set to {date}.",
+  "@exportImportDateUnrecognized": {
+    "description": "CSV import warning.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportDateMissing": "The file has no date, so it was set to {date}.",
+  "@exportImportDateMissing": {
+    "description": "CSV import warning.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportHeaderNotFound": "Couldn't find the measurement table header.",
+  "@exportImportHeaderNotFound": {
+    "description": "CSV/Excel import error."
+  },
+  "exportImportXlsxUnreadable": "Couldn't read this Excel file. It may be damaged. Open it in Excel and save it again as .xlsx.",
+  "@exportImportXlsxUnreadable": {
+    "description": "Excel import error: the .xlsx is damaged or not a workbook."
+  },
+  "exportImportXlsxLegacy": "Old .xls files and password-protected workbooks can't be read. In Excel, save it as .xlsx (Excel Workbook) without a password.",
+  "@exportImportXlsxLegacy": {
+    "description": "Excel import error: old binary .xls or an encrypted workbook."
+  },
+  "exportImportInvalidNumber": "Row {row}: {column} is not a valid number.",
+  "@exportImportInvalidNumber": {
+    "description": "CSV import error; row is the 1-based CSV line.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFieldClosingBm": "Closing BM",
+  "@exportFieldClosingBm": {"description": "Header/CSV metadata label: BM the run closes on."},
+  "exportFieldClosingRl": "Closing RL",
+  "@exportFieldClosingRl": {"description": "Header/CSV metadata label: known RL the run closes on (3 decimals)."},
+  "exportClosingLoopName": "{name} (loop)",
+  "@exportClosingLoopName": {"description": "PDF header value when the run closes on the start BM.", "placeholders": {"name": {"type": "String"}}},
+  "exportCheckTitleWithClosure": "Arithmetic check and misclosure",
+  "@exportCheckTitleWithClosure": {"description": "PDF check box title when a closing RL is known."},
+  "exportCheckRlDifference": "Final - Start",
+  "@exportCheckRlDifference": {"description": "Arithmetic check: Final RL − Start RL (equals ΣBS − ΣFS)."},
+  "exportCheckAllowed": "Allowed",
+  "@exportCheckAllowed": {"description": "Allowed misclosure label, value like '±0.0050'."},
+  "exportCheckMisclosureUnavailable": "n/a (no closing RL)",
+  "@exportCheckMisclosureUnavailable": {"description": "Misclosure value when no closing BM/RL is set; only the arithmetic check is judged."},
+  "exportColumnIs": "IS",
+  "@exportColumnIs": {"description": "Table column: intermediate sight reading (English exports only)."},
+  "exportColumnRise": "Rise",
+  "@exportColumnRise": {"description": "Table column of a rise-and-fall book."},
+  "exportColumnFall": "Fall",
+  "@exportColumnFall": {"description": "Table column of a rise-and-fall book."},
+  "exportFieldReductionMethod": "Reduction method",
+  "@exportFieldReductionMethod": {"description": "Header/CSV metadata label: HI or rise and fall. CsvImporter accepts both languages."},
+  "exportReductionHi": "Height of instrument",
+  "@exportReductionHi": {"description": "Reduction method value in PDF/CSV."},
+  "exportReductionRiseFall": "Rise and fall",
+  "@exportReductionRiseFall": {"description": "Reduction method value in PDF/CSV."},
+  "exportFieldUnit": "Unit",
+  "@exportFieldUnit": {"description": "Header/CSV metadata label for the length unit (m / ft)."},
+  "exportCheckSumRise": "ΣRise",
+  "@exportCheckSumRise": {"description": "Check box: sum of rises."},
+  "exportCheckSumFall": "ΣFall",
+  "@exportCheckSumFall": {"description": "Check box: sum of falls."},
+  "exportCheckSumBs": "ΣBS",
+  "@exportCheckSumBs": {"description": "Check box / CSV summary: sum of backsights. Must start with Σ (CsvImporter stops the table at a Σ row)."},
+  "exportCheckSumFs": "ΣFS",
+  "@exportCheckSumFs": {"description": "Check box / CSV summary: sum of foresights. Must start with Σ."},
+  "exportCheckRiseFallDifference": "ΣRise − ΣFall",
+  "@exportCheckRiseFallDifference": {"description": "Check box: ΣRise − ΣFall (equals ΣBS − ΣFS and Final − Start)."},
+  "exportImportUnitMismatch": "The file is in {fileUnit} but the app is set to {appUnit}. Numbers were imported unchanged.",
+  "@exportImportUnitMismatch": {"description": "CSV import warning when the file unit differs from the app unit.", "placeholders": {"fileUnit": {"type": "String"}, "appUnit": {"type": "String"}}},
+  "exportColumnDesign": "Design level",
+  "@exportColumnDesign": {"description": "Measurement table column: design (planned) level. Only when the book shows design levels. CsvImporter matches it in both languages."},
+  "exportColumnCutFill": "Cut(+)/Fill(−)",
+  "@exportColumnCutFill": {"description": "Measurement table column: cut (+) / fill (−) = RL − design level."},
+  "exportCutLetter": "C",
+  "@exportCutLetter": {"description": "PDF prefix of a cut value ('C 0.125')."},
+  "exportFillLetter": "F",
+  "@exportFillLetter": {"description": "PDF prefix of a fill value ('F 0.040')."},
+  "exportShareXlsxTooltip": "Share Excel (.xlsx)",
+  "@exportShareXlsxTooltip": {"description": "Export screen app bar button: share the level book as an Excel workbook."},
+  "exportXlsxError": "Couldn't create the Excel file: {error}",
+  "@exportXlsxError": {"placeholders": {"error": {"type": "String"}}},
+  "exportXlsxSheetName": "Level book",
+  "@exportXlsxSheetName": {"description": "Excel worksheet (tab) name of the level book. Max 31 characters, no []:*?/\\."},
+  "exportFieldProject": "Project",
+  "@exportFieldProject": {"description": "Excel header field: project name."},
+  "exportBulkFormatXlsx": "Excel",
+  "@exportBulkFormatXlsx": {"description": "Bulk export format segment: Excel (.xlsx) workbooks."},
+  "exportColumnTarget": "Target reading",
+  "@exportColumnTarget": {"description": "Measurement table column after Cut/Fill: stakeout target staff reading = HI of the current setup − design level. Not read back by CsvImporter (derived)."},
+  "exportFieldRouteLength": "Route length",
+  "@exportFieldRouteLength": {"description": "Header/CSV metadata: one-way route length L of the run (km for metres, mi for feet) used by the K·√L tolerance. CsvImporter matches it in every language."},
+  "exportCheckToleranceRule": "Tolerance rule",
+  "@exportCheckToleranceRule": {"description": "Check box label before the formula, e.g. '±10 mm·√2.40 km = ±15.5 mm'."},
+  "exportCheckAllowedUnavailable": "n/a (enter the route length)",
+  "@exportCheckAllowedUnavailable": {"description": "Allowed misclosure value when the K·√L rule has no route length."},
+  "exportJudgementToleranceUnavailable": "Tolerance unavailable — enter the route length",
+  "@exportJudgementToleranceUnavailable": {"description": "Result when the K·√L tolerance cannot be computed (no route length). Never a pass/fail word."},
+  "exportColumnCorrection": "Correction",
+  "@exportColumnCorrection": {"description": "Measurement table column: distributed misclosure correction (signed). Only for books distributing their misclosure. Derived: CsvImporter recognises and ignores it."},
+  "exportColumnAdjustedRl": "Adjusted RL",
+  "@exportColumnAdjustedRl": {"description": "Measurement table column: RL + correction. Derived: CsvImporter recognises and ignores it."},
+  "exportCheckAdjustment": "Misclosure distribution",
+  "@exportCheckAdjustment": {"description": "Check box / CSV / Excel label before the distribution note."},
+  "exportAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@exportAdjustmentNote": {"description": "Distribution note under the table. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.", "placeholders": {"misclosure": {"type": "String"}, "setups": {"type": "int"}}},
+  "exportProfilePdfTooltip": "Profile PDF",
+  "@exportProfilePdfTooltip": {"description": "Export screen app bar button: share a longitudinal profile (ground level along the stations) as a PDF. Pro feature."},
+  "exportProfileDocTitle": "Longitudinal profile",
+  "@exportProfileDocTitle": {"description": "Title of the profile PDF."},
+  "exportProfileChainage": "Chainage",
+  "@exportProfileChainage": {"description": "Profile PDF: horizontal distance along the line (row label in the data table)."},
+  "exportProfileSpacingChainage": "Horizontal axis: chainage read from the station names (No. stations 20 apart).",
+  "@exportProfileSpacingChainage": {"description": "Profile PDF footnote when stations are placed at their real chainage."},
+  "exportProfileSpacingEqual": "Horizontal axis: stations equally spaced; the station names carry no chainage (not to scale).",
+  "@exportProfileSpacingEqual": {"description": "Profile PDF footnote when stations are equally spaced."},
+  "exportProfileOmitted": "{count, plural, =1{1 BM/TP point without chainage is not plotted.} other{{count} BM/TP points without chainage are not plotted.}}",
+  "@exportProfileOmitted": {"description": "Profile PDF footnote: benchmark / turning points left out of the profile.", "placeholders": {"count": {"type": "int"}}},
+  "exportProfileExaggeration": "Vertical exaggeration {ratio}",
+  "@exportProfileExaggeration": {"description": "Profile PDF: vertical scale divided by horizontal scale, e.g. ×20.", "placeholders": {"ratio": {"type": "String"}}},
+  "exportProfileExaggerationNotApplicable": "Vertical exaggeration: n/a (horizontal axis not to scale)",
+  "@exportProfileExaggerationNotApplicable": {"description": "Profile PDF when stations are equally spaced."},
+  "exportProfileNoData": "A profile needs at least two stations with a ground level (RL).",
+  "@exportProfileNoData": {"description": "Snackbar when the field book has fewer than two stations with an RL."},
+  "exportProfileError": "Couldn't create the profile PDF: {error}",
+  "@exportProfileError": {"placeholders": {"error": {"type": "String"}}},
+  "exportProfileProTitle": "Profile PDF is a Pro feature",
+  "exportProfileProBody": "Upgrade to Pro to export profiles any time without ads, or watch a short ad to export this profile once.",
+  "exportProfileProBodyNoAd": "Upgrade to Pro to export the longitudinal profile as a PDF.",
+  "exportProfileGetPro": "See Pro",
+  "exportProfileWatchAd": "Watch an ad to export once",
+  "exportProfileAdLoading": "Loading the ad…",
+  "exportProfileAdFailedTitle": "Couldn't load the ad",
+  "exportProfileAdFailedBody": "Please try again later, or upgrade to Pro to export right away without ads.",
+  "exportProfileAdNotEarned": "Watch the ad to the end to export the profile."
+}

@@ -1,8 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../analytics/analytics_events.dart';
+import '../../analytics/analytics_providers.dart';
 import 'project_repository.dart';
+import 'sample_project_service.dart';
 import '../domain/project.dart';
 
 final projectRepositoryProvider = Provider((ref) => ProjectRepository());
+
+final sampleProjectServiceProvider = Provider((ref) => SampleProjectService());
 
 final projectListProvider =
     AsyncNotifierProvider<ProjectListNotifier, List<Project>>(
@@ -16,10 +21,17 @@ class ProjectListNotifier extends AsyncNotifier<List<Project>> {
     return repo.getAll();
   }
 
-  Future<void> addProject(String name, String? description) async {
+  /// Creates the project and returns it with its id (the caller opens it).
+  Future<Project> addProject(String name, String? description) async {
     final repo = ref.read(projectRepositoryProvider);
-    await repo.create(Project(name: name, description: description));
+    final project = Project(name: name, description: description);
+    final id = await repo.create(project);
+    ref.read(analyticsServiceProvider).logEvent(
+      AnalyticsEvents.projectCreated,
+      {AnalyticsParams.method: AnalyticsValues.manual},
+    );
     ref.invalidateSelf();
+    return project.copyWith(id: id);
   }
 
   Future<void> updateProject(Project project) async {

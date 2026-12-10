@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../constants/app_constants.dart';
@@ -18,12 +19,33 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, AppConstants.dbName);
 
-    return await openDatabase(
+    return await databaseFactory.openDatabase(
       path,
+      options: openDatabaseOptions(),
+    );
+  }
+
+  /// Options shared by the app database and tests (in-memory ffi DBs).
+  @visibleForTesting
+  OpenDatabaseOptions openDatabaseOptions() {
+    return OpenDatabaseOptions(
       version: AppConstants.dbVersion,
+      onConfigure: _configureDB,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
+  }
+
+  /// Replaces the shared database instance (tests only).
+  @visibleForTesting
+  void setDatabaseForTesting(Database? db) {
+    _database = db;
+  }
+
+  /// SQLite leaves foreign keys off per connection by default, which would
+  /// silently disable ON DELETE CASCADE / SET NULL.
+  Future<void> _configureDB(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -66,6 +88,13 @@ class DatabaseHelper {
         date TEXT NOT NULL,
         start_bm_id INTEGER,
         start_elevation REAL,
+        closing_mode TEXT NOT NULL DEFAULT 'none',
+        closing_bm_id INTEGER,
+        closing_elevation REAL,
+        reduction_method TEXT NOT NULL DEFAULT 'heightOfInstrument',
+        show_design_level INTEGER NOT NULL DEFAULT 0,
+        distribute_misclosure INTEGER NOT NULL DEFAULT 0,
+        route_length REAL,
         memo TEXT,
         surveyor TEXT,
         checker TEXT,
@@ -78,7 +107,8 @@ class DatabaseHelper {
         reviewed_at TEXT,
         created_at TEXT NOT NULL,
         FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
-        FOREIGN KEY (start_bm_id) REFERENCES benchmarks (id) ON DELETE SET NULL
+        FOREIGN KEY (start_bm_id) REFERENCES benchmarks (id) ON DELETE SET NULL,
+        FOREIGN KEY (closing_bm_id) REFERENCES benchmarks (id) ON DELETE SET NULL
       )
     ''');
 
@@ -94,11 +124,14 @@ class DatabaseHelper {
         ih REAL,
         gh REAL,
         manual_tp INTEGER NOT NULL DEFAULT 0,
+        design_level REAL,
         FOREIGN KEY (field_book_id) REFERENCES field_books (id) ON DELETE CASCADE
       )
     ''');
 
     await _createSettingsTable(db);
+    await _createQuickMemosTable(db);
+    await _createPegTestsTable(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -152,6 +185,176 @@ class DatabaseHelper {
         'ALTER TABLE benchmarks ADD COLUMN coordinate_captured_at TEXT',
       );
     }
+    if (oldVersion < 7) {
+      await _createQuickMemosTable(db);
+    }
+    if (oldVersion < 8) {
+      await _deleteOrphanRows(db);
+    }
+    if (oldVersion < 9) {
+      await _addClosingReference(db);
+    }
+    if (oldVersion < 10) {
+      await _addReductionMethod(db);
+    }
+    if (oldVersion < 11) {
+      await _createPegTestsTable(db);
+    }
+    if (oldVersion < 12) {
+      await _addDesignLevel(db);
+    }
+    if (oldVersion < 13) {
+      await _addRouteLength(db);
+    }
+    if (oldVersion < 14) {
+      await _addDistributeMisclosure(db);
+    }
+  }
+
+  /// v14: per book flag that distributes the misclosure over the setups
+  /// (Correction / Adjusted RL columns). Existing books get it off, so they
+  /// and their exports look exactly as before. Idempotent like
+  /// [_addRouteLength].
+  Future<void> _addDistributeMisclosure(Database db) async {
+    final columns = {
+      for (final row in await db.rawQuery('PRAGMA table_info(field_books)'))
+        row['name'] as String,
+    };
+    if (!columns.contains('distribute_misclosure')) {
+      await db.execute(
+        'ALTER TABLE field_books ADD COLUMN distribute_misclosure INTEGER '
+        'NOT NULL DEFAULT 0',
+      );
+    }
+  }
+
+  /// v13: optional one-way route length per book (km or mi) for the K·√L
+  /// misclosure tolerance; existing books get none. Idempotent like
+  /// [_addDesignLevel].
+  Future<void> _addRouteLength(Database db) async {
+    final columns = {
+      for (final row in await db.rawQuery('PRAGMA table_info(field_books)'))
+        row['name'] as String,
+    };
+    if (!columns.contains('route_length')) {
+      await db.execute('ALTER TABLE field_books ADD COLUMN route_length REAL');
+    }
+  }
+
+  /// v12: optional design level per row (cut/fill = RL − design) and the per
+  /// book flag that shows the Design / Cut-Fill columns. Existing books get
+  /// no design levels and the flag off, so they look exactly as before.
+  /// Idempotent like [_addClosingReference].
+  Future<void> _addDesignLevel(Database db) async {
+    Future<Set<String>> columnsOf(String table) async => {
+      for (final row in await db.rawQuery('PRAGMA table_info($table)'))
+        row['name'] as String,
+    };
+    if (!(await columnsOf('measurements')).contains('design_level')) {
+      await db.execute('ALTER TABLE measurements ADD COLUMN design_level REAL');
+    }
+    if (!(await columnsOf('field_books')).contains('show_design_level')) {
+      await db.execute(
+        'ALTER TABLE field_books ADD COLUMN show_design_level INTEGER NOT NULL '
+        'DEFAULT 0',
+      );
+    }
+  }
+
+  /// v11: saved two-peg tests (instrument checks). Standalone like quick
+  /// memos, not linked to projects. Readings and the peg distance are in
+  /// [unit] (`LengthUnit.name`); the tolerance is the entry value (mm for
+  /// metres, ft for feet).
+  Future<void> _createPegTestsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS peg_tests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        instrument TEXT,
+        observer TEXT,
+        unit TEXT NOT NULL DEFAULT 'metres',
+        a1 REAL NOT NULL,
+        b1 REAL NOT NULL,
+        a2 REAL NOT NULL,
+        b2 REAL NOT NULL,
+        peg_distance REAL NOT NULL,
+        tolerance_entry REAL NOT NULL,
+        note TEXT
+      )
+    ''');
+  }
+
+  /// v10: per field book reduction method (HI / rise and fall). Existing
+  /// books keep the HI presentation. Idempotent like [_addClosingReference].
+  Future<void> _addReductionMethod(Database db) async {
+    final columns = {
+      for (final row in await db.rawQuery('PRAGMA table_info(field_books)'))
+        row['name'] as String,
+    };
+    if (!columns.contains('reduction_method')) {
+      await db.execute(
+        "ALTER TABLE field_books ADD COLUMN reduction_method TEXT NOT NULL "
+        "DEFAULT 'heightOfInstrument'",
+      );
+    }
+  }
+
+  /// v9: closing reference (closing BM / known closing RL) per field book.
+  /// Existing books get 'none', i.e. only the arithmetic check as before.
+  /// Skips columns that already exist so a partially upgraded file reopens.
+  Future<void> _addClosingReference(Database db) async {
+    final columns = {
+      for (final row in await db.rawQuery('PRAGMA table_info(field_books)'))
+        row['name'] as String,
+    };
+    if (!columns.contains('closing_mode')) {
+      await db.execute(
+        "ALTER TABLE field_books ADD COLUMN closing_mode TEXT NOT NULL DEFAULT 'none'",
+      );
+    }
+    // A column added with REFERENCES must default to NULL (it does).
+    if (!columns.contains('closing_bm_id')) {
+      await db.execute(
+        'ALTER TABLE field_books ADD COLUMN closing_bm_id INTEGER '
+        'REFERENCES benchmarks (id) ON DELETE SET NULL',
+      );
+    }
+    if (!columns.contains('closing_elevation')) {
+      await db.execute(
+        'ALTER TABLE field_books ADD COLUMN closing_elevation REAL',
+      );
+    }
+  }
+
+  /// Before v8 foreign keys were never enabled, so deleting a project / field
+  /// book / BM left dangling children behind. Remove them once.
+  Future<void> _deleteOrphanRows(Database db) async {
+    await db.execute(
+      'DELETE FROM field_books WHERE project_id NOT IN (SELECT id FROM projects)',
+    );
+    await db.execute(
+      'DELETE FROM benchmarks WHERE project_id NOT IN (SELECT id FROM projects)',
+    );
+    await db.execute(
+      'DELETE FROM measurements '
+      'WHERE field_book_id NOT IN (SELECT id FROM field_books)',
+    );
+    await db.execute(
+      'UPDATE field_books SET start_bm_id = NULL '
+      'WHERE start_bm_id IS NOT NULL '
+      'AND start_bm_id NOT IN (SELECT id FROM benchmarks)',
+    );
+  }
+
+  Future<void> _createQuickMemosTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS quick_memos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        text TEXT,
+        audio_path TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createSettingsTable(Database db) async {

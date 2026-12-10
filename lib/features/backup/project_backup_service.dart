@@ -6,19 +6,62 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/database/database_helper.dart';
+import '../../l10n/l10n.dart';
 import '../benchmark/data/benchmark_repository.dart';
 import '../benchmark/domain/benchmark.dart';
 import '../fieldbook/data/fieldbook_repository.dart';
 import '../fieldbook/data/measurement_repository.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
+import '../pegtest/data/peg_test_record_repository.dart';
+import '../pegtest/domain/peg_test_record.dart';
 import '../project/data/project_repository.dart';
 import '../project/domain/project.dart';
 
-class ProjectBackupException implements Exception {
-  final String message;
+/// Why a backup could not be read or written. Rendered in the app language
+/// via [ProjectBackupException.localizedMessage].
+enum ProjectBackupError {
+  invalidFormat,
+  unsupported,
+  corrupted,
+  benchmarkCorrupted,
+  fieldBookCorrupted,
+  measurementCorrupted,
+  photoCorrupted,
+  projectNotFound,
+}
 
-  const ProjectBackupException(this.message);
+class ProjectBackupException implements Exception {
+  final ProjectBackupError? error;
+  final String? _rawMessage;
+
+  /// Exception with a fixed (untranslated) message, e.g. from tests.
+  const ProjectBackupException(String message)
+    : _rawMessage = message,
+      error = null;
+
+  const ProjectBackupException.of(ProjectBackupError this.error)
+    : _rawMessage = null;
+
+  String localizedMessage(AppLocalizations l10n) {
+    return switch (error) {
+      null => _rawMessage ?? '',
+      ProjectBackupError.invalidFormat => l10n.backupErrorInvalidFormat,
+      ProjectBackupError.unsupported => l10n.backupErrorUnsupported,
+      ProjectBackupError.corrupted => l10n.backupErrorCorrupted,
+      ProjectBackupError.benchmarkCorrupted =>
+        l10n.backupErrorBenchmarkCorrupted,
+      ProjectBackupError.fieldBookCorrupted =>
+        l10n.backupErrorFieldBookCorrupted,
+      ProjectBackupError.measurementCorrupted =>
+        l10n.backupErrorMeasurementCorrupted,
+      ProjectBackupError.photoCorrupted => l10n.backupErrorPhotoCorrupted,
+      ProjectBackupError.projectNotFound => l10n.backupErrorProjectNotFound,
+    };
+  }
+
+  /// Legacy Korean message; prefer [localizedMessage].
+  String get message => localizedMessage(l10nKo);
 
   @override
   String toString() => message;
@@ -31,12 +74,18 @@ class ProjectBackupData {
   final List<Measurement> measurements;
   final List<ProjectBackupPhotoAsset> benchmarkPhotoAssets;
 
+  /// Saved two-peg tests. They are not project data, so every project backup
+  /// carries all of them and restore skips the ones already present.
+  /// Optional in the JSON: older backups simply have none.
+  final List<PegTestRecord> pegTests;
+
   const ProjectBackupData({
     required this.project,
     required this.benchmarks,
     required this.fieldBooks,
     required this.measurements,
     this.benchmarkPhotoAssets = const [],
+    this.pegTests = const [],
   });
 }
 
@@ -77,10 +126,14 @@ class ProjectBackupRestoreResult {
   final Map<int, int> benchmarkIdMap;
   final Map<int, int> fieldBookIdMap;
 
+  /// Peg tests inserted (identical ones already on the device are skipped).
+  final int restoredPegTestCount;
+
   const ProjectBackupRestoreResult({
     required this.projectId,
     required this.benchmarkIdMap,
     required this.fieldBookIdMap,
+    this.restoredPegTestCount = 0,
   });
 }
 
@@ -99,6 +152,18 @@ abstract class ProjectBackupRestoreStore {
   Future<int> insertBenchmark(BenchMark benchmark);
   Future<int> insertFieldBook(FieldBook fieldBook);
   Future<int> insertMeasurement(Measurement measurement);
+}
+
+/// Optional capability of a [ProjectBackupStore]: reads the saved peg tests
+/// for the backup. Stores without it back up no peg tests.
+abstract class ProjectBackupPegTestSource {
+  Future<List<PegTestRecord>> getPegTests();
+}
+
+/// Optional capability of a [ProjectBackupRestoreStore]: restores a peg test
+/// unless an identical one exists. Returns true when inserted.
+abstract class ProjectBackupPegTestSink {
+  Future<bool> insertPegTestIfAbsent(PegTestRecord record);
 }
 
 abstract class ProjectBackupPhotoAssetStore {
@@ -143,7 +208,7 @@ class ProjectBackupFilePhotoAssetStore implements ProjectBackupPhotoAssetStore {
   }) async {
     final root = await getApplicationDocumentsDirectory();
     if (!_isSafeAssetPath(asset.relativePath)) {
-      throw const ProjectBackupException('사진 백업 데이터가 손상되었습니다.');
+      throw const ProjectBackupException.of(ProjectBackupError.photoCorrupted);
     }
     final relativeDir = p.join('benchmark_photos', 'project_$projectId');
     final targetDir = Directory(p.join(root.path, relativeDir));
@@ -190,7 +255,8 @@ class ProjectBackupFilePhotoAssetStore implements ProjectBackupPhotoAssetStore {
   }
 }
 
-class DatabaseProjectBackupStore implements ProjectBackupStore {
+class DatabaseProjectBackupStore
+    implements ProjectBackupStore, ProjectBackupPegTestSource {
   final DatabaseHelper _dbHelper;
   final ProjectRepository _projectRepository;
   final BenchMarkRepository _benchMarkRepository;
@@ -229,6 +295,11 @@ class DatabaseProjectBackupStore implements ProjectBackupStore {
   }
 
   @override
+  Future<List<PegTestRecord>> getPegTests() async {
+    return PegTestRecordRepository.listWith(await _dbHelper.database);
+  }
+
+  @override
   Future<T> restoreTransaction<T>(
     Future<T> Function(ProjectBackupRestoreStore store) action,
   ) async {
@@ -239,7 +310,8 @@ class DatabaseProjectBackupStore implements ProjectBackupStore {
   }
 }
 
-class _DatabaseProjectBackupRestoreStore implements ProjectBackupRestoreStore {
+class _DatabaseProjectBackupRestoreStore
+    implements ProjectBackupRestoreStore, ProjectBackupPegTestSink {
   final Transaction _transaction;
 
   const _DatabaseProjectBackupRestoreStore(this._transaction);
@@ -267,6 +339,11 @@ class _DatabaseProjectBackupRestoreStore implements ProjectBackupRestoreStore {
     final map = Map<String, dynamic>.from(measurement.toMap())..remove('id');
     return _transaction.insert('measurements', map);
   }
+
+  @override
+  Future<bool> insertPegTestIfAbsent(PegTestRecord record) {
+    return PegTestRecordRepository.insertIfAbsent(_transaction, record);
+  }
 }
 
 class ProjectBackupService {
@@ -293,16 +370,18 @@ class ProjectBackupService {
         'benchmark_photo_assets': data.benchmarkPhotoAssets
             .map((item) => item.toMap())
             .toList(),
+      if (data.pegTests.isNotEmpty)
+        'peg_tests': data.pegTests.map((item) => item.toMap()).toList(),
     });
   }
 
   static ProjectBackupData decode(String source) {
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, dynamic>) {
-      throw const ProjectBackupException('백업 파일 형식이 올바르지 않습니다.');
+      throw const ProjectBackupException.of(ProjectBackupError.invalidFormat);
     }
     if (decoded['kind'] != kind || decoded['version'] != version) {
-      throw const ProjectBackupException('지원하지 않는 백업 파일입니다.');
+      throw const ProjectBackupException.of(ProjectBackupError.unsupported);
     }
 
     final project = decoded['project'];
@@ -310,44 +389,73 @@ class ProjectBackupService {
     final fieldBooks = decoded['field_books'];
     final measurements = decoded['measurements'];
     final benchmarkPhotoAssets = decoded['benchmark_photo_assets'];
+    final pegTests = decoded['peg_tests'];
     if (project is! Map<String, dynamic> ||
         benchmarks is! List ||
         fieldBooks is! List ||
         measurements is! List) {
-      throw const ProjectBackupException('백업 데이터가 손상되었습니다.');
+      throw const ProjectBackupException.of(ProjectBackupError.corrupted);
     }
 
     return ProjectBackupData(
       project: Project.fromMap(project),
       benchmarks: [
         for (final item in benchmarks)
-          BenchMark.fromMap(_asStringKeyMap(item, 'BM 데이터가 손상되었습니다.')),
+          BenchMark.fromMap(
+            _asStringKeyMap(item, ProjectBackupError.benchmarkCorrupted),
+          ),
       ],
       fieldBooks: [
         for (final item in fieldBooks)
-          FieldBook.fromMap(_asStringKeyMap(item, '야장 데이터가 손상되었습니다.')),
+          FieldBook.fromMap(
+            _asStringKeyMap(item, ProjectBackupError.fieldBookCorrupted),
+          ),
       ],
       measurements: [
         for (final item in measurements)
-          Measurement.fromMap(_asStringKeyMap(item, '측점 데이터가 손상되었습니다.')),
+          Measurement.fromMap(
+            _asStringKeyMap(item, ProjectBackupError.measurementCorrupted),
+          ),
       ],
       benchmarkPhotoAssets: [
         if (benchmarkPhotoAssets != null) ...[
           if (benchmarkPhotoAssets is! List)
-            throw const ProjectBackupException('사진 백업 데이터가 손상되었습니다.'),
+            throw const ProjectBackupException.of(
+              ProjectBackupError.photoCorrupted,
+            ),
           for (final item in benchmarkPhotoAssets)
             ProjectBackupPhotoAsset.fromMap(
-              _asStringKeyMap(item, '사진 백업 데이터가 손상되었습니다.'),
+              _asStringKeyMap(item, ProjectBackupError.photoCorrupted),
             ),
         ],
       ],
+      pegTests: _decodePegTests(pegTests),
     );
+  }
+
+  /// Older backups have no `peg_tests`; a malformed list or record makes the
+  /// backup corrupted like any other section.
+  static List<PegTestRecord> _decodePegTests(Object? source) {
+    if (source == null) return const [];
+    if (source is! List) {
+      throw const ProjectBackupException.of(ProjectBackupError.corrupted);
+    }
+    try {
+      return [
+        for (final item in source)
+          PegTestRecord.fromMap(
+            _asStringKeyMap(item, ProjectBackupError.corrupted),
+          ),
+      ];
+    } on FormatException {
+      throw const ProjectBackupException.of(ProjectBackupError.corrupted);
+    }
   }
 
   Future<ProjectBackupData> collectProject(int projectId) async {
     final project = await _store.getProject(projectId);
     if (project == null) {
-      throw const ProjectBackupException('프로젝트를 찾을 수 없습니다.');
+      throw const ProjectBackupException.of(ProjectBackupError.projectNotFound);
     }
 
     final benchmarks = await _store.getBenchmarksByProjectId(projectId);
@@ -357,7 +465,9 @@ class ProjectBackupService {
     for (final fieldBook in fieldBooks) {
       final fieldBookId = fieldBook.id;
       if (fieldBookId == null) {
-        throw const ProjectBackupException('야장 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.fieldBookCorrupted,
+        );
       }
       measurements.addAll(
         await _store.getMeasurementsByFieldBookId(fieldBookId),
@@ -371,12 +481,18 @@ class ProjectBackupService {
       }
     }
 
+    final store = _store;
+    final pegTests = store is ProjectBackupPegTestSource
+        ? await (store as ProjectBackupPegTestSource).getPegTests()
+        : const <PegTestRecord>[];
+
     return ProjectBackupData(
       project: project,
       benchmarks: benchmarks,
       fieldBooks: fieldBooks,
       measurements: measurements,
       benchmarkPhotoAssets: benchmarkPhotoAssets,
+      pegTests: pegTests,
     );
   }
 
@@ -421,11 +537,15 @@ class ProjectBackupService {
         for (final fieldBook in data.fieldBooks) {
           final oldId = fieldBook.id!;
           final startBmId = fieldBook.startBmId;
+          final closingBmId = fieldBook.closingBmId;
           final newId = await store.insertFieldBook(
             _copyFieldBookForRestore(
               fieldBook,
               projectId: newProjectId,
               startBmId: startBmId == null ? null : benchmarkIdMap[startBmId],
+              closingBmId: closingBmId == null
+                  ? null
+                  : benchmarkIdMap[closingBmId],
             ),
           );
           fieldBookIdMap[oldId] = newId;
@@ -439,10 +559,21 @@ class ProjectBackupService {
           );
         }
 
+        var restoredPegTestCount = 0;
+        if (store is ProjectBackupPegTestSink) {
+          final sink = store as ProjectBackupPegTestSink;
+          for (final record in data.pegTests) {
+            if (await sink.insertPegTestIfAbsent(record)) {
+              restoredPegTestCount++;
+            }
+          }
+        }
+
         return ProjectBackupRestoreResult(
           projectId: newProjectId,
           benchmarkIdMap: Map.unmodifiable(benchmarkIdMap),
           fieldBookIdMap: Map.unmodifiable(fieldBookIdMap),
+          restoredPegTestCount: restoredPegTestCount,
         );
       });
     } catch (_) {
@@ -460,8 +591,11 @@ class ProjectBackupService {
     }
   }
 
-  static Map<String, dynamic> _asStringKeyMap(Object? value, String message) {
-    if (value is! Map) throw ProjectBackupException(message);
+  static Map<String, dynamic> _asStringKeyMap(
+    Object? value,
+    ProjectBackupError error,
+  ) {
+    if (value is! Map) throw ProjectBackupException.of(error);
     return value.map((key, value) => MapEntry(key.toString(), value));
   }
 
@@ -474,29 +608,37 @@ class ProjectBackupService {
       final id = benchmark.id;
       if (id == null ||
           (projectId != null && benchmark.projectId != projectId)) {
-        throw const ProjectBackupException('BM 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.benchmarkCorrupted,
+        );
       }
       if (benchmark.photoPath != null &&
           !_isSafeBackupRelativePath(benchmark.photoPath!)) {
-        throw const ProjectBackupException('사진 백업 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.photoCorrupted,
+        );
       }
       benchmarkIds.add(id);
     }
 
+    // A start/closing BM missing from the backup (e.g. deleted before FKs
+    // were enforced) is not fatal: restore remaps it to null.
     for (final fieldBook in data.fieldBooks) {
       final id = fieldBook.id;
-      final startBmId = fieldBook.startBmId;
       if (id == null ||
-          (projectId != null && fieldBook.projectId != projectId) ||
-          (startBmId != null && !benchmarkIds.contains(startBmId))) {
-        throw const ProjectBackupException('야장 데이터가 손상되었습니다.');
+          (projectId != null && fieldBook.projectId != projectId)) {
+        throw const ProjectBackupException.of(
+          ProjectBackupError.fieldBookCorrupted,
+        );
       }
       fieldBookIds.add(id);
     }
 
     for (final measurement in data.measurements) {
       if (!fieldBookIds.contains(measurement.fieldBookId)) {
-        throw const ProjectBackupException('측점 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.measurementCorrupted,
+        );
       }
     }
 
@@ -505,12 +647,16 @@ class ProjectBackupService {
           asset.relativePath.trim().isEmpty ||
           !_isSafeBackupRelativePath(asset.relativePath) ||
           asset.contentBase64.trim().isEmpty) {
-        throw const ProjectBackupException('사진 백업 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.photoCorrupted,
+        );
       }
       try {
         base64Decode(asset.contentBase64);
       } on FormatException {
-        throw const ProjectBackupException('사진 백업 데이터가 손상되었습니다.');
+        throw const ProjectBackupException.of(
+          ProjectBackupError.photoCorrupted,
+        );
       }
     }
   }
@@ -527,6 +673,7 @@ class ProjectBackupService {
     FieldBook fieldBook, {
     required int projectId,
     required int? startBmId,
+    required int? closingBmId,
   }) {
     return FieldBook(
       projectId: projectId,
@@ -534,6 +681,19 @@ class ProjectBackupService {
       date: fieldBook.date,
       startBmId: startBmId,
       startElevation: fieldBook.startElevation,
+      // Older backups have no closing fields: restored as none.
+      // The closing RL snapshot survives a closing BM missing from the backup.
+      closingMode: fieldBook.closingMode,
+      closingBmId: closingBmId,
+      closingElevation: fieldBook.closingElevation,
+      // Older backups have no reduction method: restored as HI.
+      reductionMethod: fieldBook.reductionMethod,
+      // Older backups have no design flag: restored off.
+      showDesignLevel: fieldBook.showDesignLevel,
+      // Older backups have no distribution flag: restored off.
+      distributeMisclosure: fieldBook.distributeMisclosure,
+      // Older backups have no route length: none.
+      routeLength: fieldBook.routeLength,
       memo: fieldBook.memo,
       surveyor: fieldBook.surveyor,
       checker: fieldBook.checker,

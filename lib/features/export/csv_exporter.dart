@@ -1,95 +1,188 @@
 import 'package:csv/csv.dart';
+import '../../l10n/l10n.dart';
+import '../fieldbook/domain/design_level.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
+import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
+import '../fieldbook/domain/reduction.dart';
 import '../pro/pro_pdf_settings.dart';
 import 'export_judgement.dart';
+import 'export_labels.dart';
 import 'package:intl/intl.dart';
 
 class CsvExporter {
+  /// UTF-8 byte order mark. Excel needs it to open Korean CSV correctly.
+  static const utf8Bom = '\uFEFF';
+
+  /// Prepends [utf8Bom] for writing a CSV file (no-op if already present).
+  static String withBom(String csv) =>
+      csv.startsWith(utf8Bom) ? csv : '$utf8Bom$csv';
+
+  /// Labels follow the app language ([l10n]); `CsvImporter` accepts the
+  /// labels of every app language, and the 'TP' remark marker is not
+  /// localized.
   static String generateFieldBookCsv({
     required FieldBook fieldBook,
     required List<Measurement> measurements,
     required String bmName,
     required double startElevation,
+    String? closingBmName,
+    MisclosureTolerance tolerance = MisclosureTolerance.defaults,
     ProPdfSettings? proSettings,
+    required AppLocalizations l10n,
   }) {
     final rows = <List<dynamic>>[];
 
     // Header info
-    rows.add(['직접수준측량 야장']);
+    rows.add([l10n.exportDocTitle]);
     if (proSettings?.hasBranding == true) {
       if (proSettings!.companyName.trim().isNotEmpty) {
-        rows.add(['회사명', proSettings.companyName.trim()]);
+        rows.add([l10n.exportFieldCompany, proSettings.companyName.trim()]);
       }
       if (proSettings.authorName.trim().isNotEmpty) {
-        rows.add(['작성자', proSettings.authorName.trim()]);
+        rows.add([l10n.exportFieldAuthor, proSettings.authorName.trim()]);
       }
     }
-    rows.add(['야장명', fieldBook.title]);
-    rows.add(['날짜', DateFormat('yyyy-MM-dd').format(fieldBook.date)]);
-    _addMetadata(rows, '측량자', fieldBook.surveyor);
-    _addMetadata(rows, '검측자', fieldBook.checker);
-    _addMetadata(rows, '장비', fieldBook.instrument);
-    _addMetadata(rows, '날씨', fieldBook.weather);
-    _addMetadata(rows, '작업구간', fieldBook.workSection);
-    _addMetadata(rows, '공사번호', fieldBook.jobNumber);
+    rows.add([l10n.exportFieldTitle, fieldBook.title]);
+    rows.add([
+      l10n.exportFieldDate,
+      DateFormat('yyyy-MM-dd').format(fieldBook.date),
+    ]);
+    _addMetadata(rows, l10n.exportFieldSurveyor, fieldBook.surveyor);
+    _addMetadata(rows, l10n.exportFieldChecker, fieldBook.checker);
+    _addMetadata(rows, l10n.exportFieldInstrument, fieldBook.instrument);
+    _addMetadata(rows, l10n.exportFieldWeather, fieldBook.weather);
+    _addMetadata(rows, l10n.exportFieldSection, fieldBook.workSection);
+    _addMetadata(rows, l10n.exportFieldJobNumber, fieldBook.jobNumber);
     if (proSettings != null) {
-      rows.add(['검토 상태', fieldBook.reviewStatus.label]);
-      _addMetadata(rows, '검토 메모', fieldBook.reviewMemo);
+      rows.add([
+        l10n.exportFieldReviewStatus,
+        exportReviewStatusLabel(l10n, fieldBook.reviewStatus),
+      ]);
+      _addMetadata(rows, l10n.exportFieldReviewMemo, fieldBook.reviewMemo);
       _addMetadata(
         rows,
-        '검토일',
+        l10n.exportFieldReviewDate,
         fieldBook.reviewedAt == null
             ? null
             : DateFormat('yyyy-MM-dd').format(fieldBook.reviewedAt!),
       );
     }
-    rows.add(['시작 BM', bmName]);
-    rows.add(['BM 표고', startElevation.toStringAsFixed(3)]);
-    rows.add([]);
-
-    // Table header
-    rows.add(['No.', '측점명', '후시(BS)', '전시(FS)', '기계고(IH)', '지반고(GH)', '비고']);
-
-    // Data rows
-    for (int i = 0; i < measurements.length; i++) {
-      final m = measurements[i];
+    rows.add([l10n.exportFieldStartBm, bmName]);
+    rows.add([l10n.exportFieldBmElevation, startElevation.toStringAsFixed(3)]);
+    final method = fieldBook.reductionMethod;
+    // Both rows are read back by `CsvImporter` (either language); files
+    // without them import as HI / unit unknown.
+    rows.add([
+      l10n.exportFieldReductionMethod,
+      exportReductionMethodLabel(l10n, method),
+    ]);
+    rows.add([l10n.exportFieldUnit, tolerance.unit.symbol]);
+    // km (metres) or mi (feet); read back by `CsvImporter`.
+    final routeLength = fieldBook.routeLength;
+    if (routeLength != null) {
+      rows.add([l10n.exportFieldRouteLength, routeLength.toStringAsFixed(3)]);
+    }
+    // Closing reference (absent when none). A loop writes the start BM name
+    // with the start RL, which `CsvImporter` reads back as a loop.
+    final closingElevation = fieldBook.closingElevationFor(startElevation);
+    if (closingElevation != null) {
+      final closingName = switch (fieldBook.closingMode) {
+        ClosingReferenceMode.loop => bmName,
+        ClosingReferenceMode.benchmark => closingBmName,
+        _ => null,
+      };
+      _addMetadata(rows, l10n.exportFieldClosingBm, closingName);
       rows.add([
-        i + 1,
-        m.stationName,
-        m.bs?.toStringAsFixed(3) ?? '',
-        m.fs?.toStringAsFixed(3) ?? '',
-        m.ih?.toStringAsFixed(3) ?? '',
-        m.gh?.toStringAsFixed(3) ?? '',
-        m.type == MeasurementType.tp ? 'TP' : '',
+        l10n.exportFieldClosingRl,
+        closingElevation.toStringAsFixed(3),
       ]);
     }
+    rows.add([]);
 
-    // Summary
-    double sumBs = 0;
-    double sumFs = 0;
-    for (final m in measurements) {
-      if (m.bs != null) sumBs += m.bs!;
-      if (m.fs != null) sumFs += m.fs!;
-    }
+    // Summary (검산): ΣFS counts only turning points and the final point so
+    // that ΣBS − ΣFS equals 최종 GH − 시작 GH, consistent with LevelClosure.
+    final closure = LevelClosureCheck.compute(
+      measurements,
+      startElevation: startElevation,
+      closingElevation: closingElevation,
+      tolerance: tolerance,
+      method: method,
+      routeLength: fieldBook.routeLength,
+    );
+    final adjustment = fieldBookAdjustment(fieldBook, measurements, closure);
+
+    // Table: English adds the IS column; rise and fall replaces HI with
+    // Rise / Fall. Design / Cut-Fill are appended at the end only for books
+    // showing design levels, and Correction / Adjusted RL only for books
+    // distributing their misclosure, so other files are unchanged.
+    final columns = exportTableColumns(
+      method: method,
+      intermediateSights: exportUsesIntermediateColumn(l10n),
+      design: exportsDesignColumns(fieldBook, measurements),
+      adjusted: adjustment != null,
+    );
+    rows.add([for (final c in columns) exportColumnHeader(l10n, c)]);
+    rows.addAll(
+      exportTableRows(measurements, columns: columns, adjustment: adjustment),
+    );
+
+    final sums = closure.sums;
     rows.add([]);
     rows.add([
-      'ΣBS',
-      sumBs.toStringAsFixed(3),
-      'ΣFS',
-      sumFs.toStringAsFixed(3),
+      l10n.exportCheckSumBs,
+      sums.sumBs.toStringAsFixed(3),
+      l10n.exportCheckSumFs,
+      sums.sumFs.toStringAsFixed(3),
     ]);
-    rows.add(['ΣBS - ΣFS', (sumBs - sumFs).toStringAsFixed(3)]);
+    rows.add([l10n.exportCheckDifference, sums.difference.toStringAsFixed(3)]);
+    if (method == ReductionMethod.riseAndFall) {
+      rows.add([
+        l10n.exportCheckSumRise,
+        closure.riseFall.sumRise.toStringAsFixed(3),
+        l10n.exportCheckSumFall,
+        closure.riseFall.sumFall.toStringAsFixed(3),
+      ]);
+      rows.add([
+        l10n.exportCheckRiseFallDifference,
+        closure.riseFall.difference.toStringAsFixed(3),
+      ]);
+    }
+    rows.add([
+      l10n.exportCheckRlDifference,
+      (sums.lastGh - sums.firstGh).toStringAsFixed(3),
+    ]);
+    if (adjustment != null) {
+      rows.add([
+        l10n.exportCheckAdjustment,
+        exportAdjustmentNote(l10n, adjustment, tolerance.unit),
+      ]);
+    }
     if (proSettings?.includeCheckJudgement == true) {
-      final firstGh = measurements.isNotEmpty
-          ? (measurements.first.gh ?? startElevation)
-          : startElevation;
-      final lastGh = measurements.isNotEmpty
-          ? (measurements.last.gh ?? firstGh)
-          : firstGh;
-      final error = sumBs - sumFs - (lastGh - firstGh);
-      rows.add(['오차', error.toStringAsFixed(4)]);
-      rows.add(['검산 판정', ExportJudgement.label(error)]);
+      final misclosure = closure.misclosure;
+      if (misclosure == null) {
+        rows.add([
+          l10n.exportCheckMisclosure,
+          l10n.exportCheckMisclosureUnavailable,
+        ]);
+      } else {
+        rows.add([l10n.exportCheckMisclosure, formatMisclosure(misclosure)]);
+        final allowed = closure.allowed;
+        rows.add([
+          l10n.exportCheckAllowed,
+          allowed == null
+              ? l10n.exportCheckAllowedUnavailable
+              : formatAllowedMisclosure(allowed),
+        ]);
+        if (closure.allowedFormula != null) {
+          rows.add([l10n.exportCheckToleranceRule, closure.allowedFormula!]);
+        }
+      }
+      rows.add([
+        l10n.exportCheckResult,
+        ExportJudgement.labelForClosure(closure, l10n: l10n),
+      ]);
     }
 
     return const ListToCsvConverter().convert(rows);

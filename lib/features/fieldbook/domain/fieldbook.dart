@@ -1,6 +1,11 @@
+import 'misclosure.dart';
+import 'reduction.dart';
+
 enum FieldBookReviewStatus { draft, reviewed, needsCheck }
 
 extension FieldBookReviewStatusLabel on FieldBookReviewStatus {
+  /// Korean label (legacy). UI and exports use `localizedLabel(l10n)` from
+  /// `presentation/fieldbook_l10n.dart`. The persisted value is [name].
   String get label {
     switch (this) {
       case FieldBookReviewStatus.draft:
@@ -34,6 +39,36 @@ class FieldBook {
   final DateTime date;
   final int? startBmId;
   final double? startElevation;
+
+  /// What the run closes on (see [ClosingReferenceMode]).
+  final ClosingReferenceMode closingMode;
+
+  /// Closing BM when [closingMode] is [ClosingReferenceMode.benchmark]
+  /// (FK, ON DELETE SET NULL; the snapshot below keeps the RL).
+  final int? closingBmId;
+
+  /// Known closing RL for [ClosingReferenceMode.benchmark] (snapshot of the
+  /// BM elevation at selection time) and [ClosingReferenceMode.manual].
+  final double? closingElevation;
+
+  /// HI (default) or rise and fall; presentation and checks only.
+  final ReductionMethod reductionMethod;
+
+  /// Shows the Design level and Cut/Fill columns (editor and exports).
+  /// Off for every book created before the feature; turning it off hides the
+  /// columns but keeps the stored design levels.
+  final bool showDesignLevel;
+
+  /// Distributes the misclosure over the instrument setups and shows the
+  /// Correction / Adjusted RL columns (editor and exports) when the closure
+  /// allows it (see `misclosure_adjustment.dart`). Off for every book
+  /// created before the feature, so existing books and exports are
+  /// unchanged.
+  final bool distributeMisclosure;
+
+  /// One-way route length L of the run for the K·√L tolerance, in km
+  /// (metres) or mi (feet); null when not entered.
+  final double? routeLength;
   final String? memo;
   final String? surveyor;
   final String? checker;
@@ -53,6 +88,13 @@ class FieldBook {
     required this.date,
     this.startBmId,
     this.startElevation,
+    this.closingMode = ClosingReferenceMode.none,
+    this.closingBmId,
+    this.closingElevation,
+    this.reductionMethod = ReductionMethod.heightOfInstrument,
+    this.showDesignLevel = false,
+    this.distributeMisclosure = false,
+    this.routeLength,
     this.memo,
     this.surveyor,
     this.checker,
@@ -74,6 +116,13 @@ class FieldBook {
       'date': date.toIso8601String(),
       'start_bm_id': startBmId,
       'start_elevation': startElevation,
+      'closing_mode': closingMode.name,
+      'closing_bm_id': closingBmId,
+      'closing_elevation': closingElevation,
+      'reduction_method': reductionMethod.name,
+      'show_design_level': showDesignLevel ? 1 : 0,
+      'distribute_misclosure': distributeMisclosure ? 1 : 0,
+      'route_length': routeLength,
       'memo': memo,
       'surveyor': surveyor,
       'checker': checker,
@@ -96,6 +145,18 @@ class FieldBook {
       date: DateTime.parse(map['date'] as String),
       startBmId: map['start_bm_id'] as int?,
       startElevation: (map['start_elevation'] as num?)?.toDouble(),
+      // Absent in rows/backups written before the closing reference existed.
+      closingMode: ClosingReferenceMode.parse(map['closing_mode']),
+      closingBmId: map['closing_bm_id'] as int?,
+      closingElevation: (map['closing_elevation'] as num?)?.toDouble(),
+      // Absent in rows/backups written before rise and fall existed: HI.
+      reductionMethod: ReductionMethod.parse(map['reduction_method']),
+      // Absent in rows/backups written before design levels existed: off.
+      showDesignLevel: _parseFlag(map['show_design_level']),
+      // Absent in rows/backups written before misclosure distribution: off.
+      distributeMisclosure: _parseFlag(map['distribute_misclosure']),
+      // Absent in rows/backups written before the K·√L tolerance: none.
+      routeLength: (map['route_length'] as num?)?.toDouble(),
       memo: map['memo'] as String?,
       surveyor: map['surveyor'] as String?,
       checker: map['checker'] as String?,
@@ -112,6 +173,21 @@ class FieldBook {
     );
   }
 
+  static bool _parseFlag(Object? value) => switch (value) {
+    final bool flag => flag,
+    final num number => number != 0,
+    _ => false,
+  };
+
+  /// Known RL the run closes on, given the effective [startElevation];
+  /// null when no closing reference is set (or a stored one lost its RL).
+  double? closingElevationFor(double startElevation) => switch (closingMode) {
+    ClosingReferenceMode.none => null,
+    ClosingReferenceMode.loop => startElevation,
+    ClosingReferenceMode.benchmark ||
+    ClosingReferenceMode.manual => closingElevation,
+  };
+
   FieldBook copyWith({
     int? id,
     int? projectId,
@@ -119,6 +195,13 @@ class FieldBook {
     DateTime? date,
     int? startBmId,
     double? startElevation,
+    ClosingReferenceMode? closingMode,
+    Object? closingBmId = _unset,
+    Object? closingElevation = _unset,
+    ReductionMethod? reductionMethod,
+    bool? showDesignLevel,
+    bool? distributeMisclosure,
+    Object? routeLength = _unset,
     String? memo,
     String? surveyor,
     String? checker,
@@ -138,6 +221,19 @@ class FieldBook {
       date: date ?? this.date,
       startBmId: startBmId ?? this.startBmId,
       startElevation: startElevation ?? this.startElevation,
+      closingMode: closingMode ?? this.closingMode,
+      closingBmId: identical(closingBmId, _unset)
+          ? this.closingBmId
+          : closingBmId as int?,
+      closingElevation: identical(closingElevation, _unset)
+          ? this.closingElevation
+          : closingElevation as double?,
+      reductionMethod: reductionMethod ?? this.reductionMethod,
+      showDesignLevel: showDesignLevel ?? this.showDesignLevel,
+      distributeMisclosure: distributeMisclosure ?? this.distributeMisclosure,
+      routeLength: identical(routeLength, _unset)
+          ? this.routeLength
+          : routeLength as double?,
       memo: memo ?? this.memo,
       surveyor: surveyor ?? this.surveyor,
       checker: checker ?? this.checker,

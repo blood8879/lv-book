@@ -3,24 +3,32 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../l10n/l10n.dart';
 import '../ads/ad_settings_repository.dart';
 import '../benchmark/data/benchmark_repository.dart';
 import '../fieldbook/data/measurement_repository.dart';
 import '../fieldbook/domain/fieldbook.dart';
 import '../fieldbook/domain/measurement.dart';
+import '../fieldbook/domain/measurement_validation.dart';
+import '../fieldbook/domain/misclosure.dart';
+import '../fieldbook/domain/misclosure_adjustment.dart';
 import '../pro/pro_settings_repository.dart';
 import 'csv_exporter.dart';
 import 'export_file_namer.dart';
 import 'pdf_template.dart';
 import 'project_submission_package.dart';
 import 'submission_summary_report.dart';
+import 'xlsx_exporter.dart';
 
-enum BulkExportFormat { pdf, csv, both }
+/// [both] is PDF + CSV (unchanged); Excel is its own choice.
+enum BulkExportFormat { pdf, csv, xlsx, both }
 
 typedef BulkExportShare = Future<void> Function(List<XFile> files);
 
 class BulkExportService {
-  static const proRequiredMessage = '레벨 야장 Pro 구매 후 사용할 수 있습니다.';
+  /// Legacy Korean message; the service throws the app-language
+  /// `exportBulkProRequired` text.
+  static final proRequiredMessage = l10nKo.exportBulkProRequired;
 
   final AdSettingsRepository adSettingsRepository;
   final ProSettingsRepository proSettingsRepository;
@@ -29,7 +37,11 @@ class BulkExportService {
   final Future<Directory> Function() temporaryDirectoryProvider;
   final BulkExportShare shareFiles;
 
+  /// Misclosure tolerance rule from the app settings.
+  final MisclosureTolerance tolerance;
+
   BulkExportService({
+    this.tolerance = MisclosureTolerance.defaults,
     required this.adSettingsRepository,
     required this.proSettingsRepository,
     required this.measurementRepository,
@@ -40,6 +52,10 @@ class BulkExportService {
            temporaryDirectoryProvider ?? getTemporaryDirectory,
        shareFiles = shareFiles ?? Share.shareXFiles;
 
+  /// Whether the last [shareFieldBooks] exported at least one book with
+  /// the distributed misclosure (Correction / Adjusted RL); for analytics.
+  bool lastExportAdjusted = false;
+
   Future<bool> get isProEnabled => adSettingsRepository.areAdsRemoved();
 
   Future<int> shareFieldBooks({
@@ -48,25 +64,36 @@ class BulkExportService {
     String projectName = '',
     bool includeManifest = false,
     bool includeSummary = false,
+    required AppLocalizations l10n,
   }) async {
     if (!await isProEnabled) {
-      throw StateError(proRequiredMessage);
+      throw StateError(l10n.exportBulkProRequired);
     }
 
+    lastExportAdjusted = false;
     final settings = await proSettingsRepository.getPdfSettings();
     final dir = await temporaryDirectoryProvider();
     final files = <XFile>[];
     final namer = ExportFileNamer();
 
     for (final fieldBook in fieldBooks) {
-      final measurements = await measurementRepository.getByFieldBookId(
-        fieldBook.id!,
+      final measurements = MeasurementValidation.trimTrailingUnmeasured(
+        await measurementRepository.getByFieldBookId(fieldBook.id!),
       );
       if (measurements.isEmpty) continue;
 
       final bmName = await _resolveBmName(fieldBook);
+      final closingBmName = await _resolveClosingBmName(fieldBook);
       final startElevation =
           fieldBook.startElevation ?? measurements.first.gh ?? 0;
+      if (exportsAdjustment(
+        fieldBook,
+        measurements,
+        startElevation: startElevation,
+        tolerance: tolerance,
+      )) {
+        lastExportAdjusted = true;
+      }
 
       if (format == BulkExportFormat.pdf || format == BulkExportFormat.both) {
         final fileName = namer.next(
@@ -81,7 +108,10 @@ class BulkExportService {
           measurements: measurements,
           bmName: bmName,
           startElevation: startElevation,
+          closingBmName: closingBmName,
+          tolerance: tolerance,
           proSettings: settings,
+          l10n: l10n,
         );
         await file.writeAsBytes(bytes);
         files.add(XFile(file.path));
@@ -100,10 +130,36 @@ class BulkExportService {
           measurements: measurements,
           bmName: bmName,
           startElevation: startElevation,
+          closingBmName: closingBmName,
+          tolerance: tolerance,
+          proSettings: settings,
+          l10n: l10n,
+        );
+        await file.writeAsString(CsvExporter.withBom(csv));
+        files.add(XFile(file.path));
+      }
+
+      if (format == BulkExportFormat.xlsx) {
+        final fileName = namer.next(
+          fieldBook: fieldBook,
+          extension: 'xlsx',
+          projectName: projectName,
           proSettings: settings,
         );
-        await file.writeAsString(csv);
-        files.add(XFile(file.path));
+        final file = File('${dir.path}/$fileName');
+        final bytes = XlsxExporter.generateFieldBookXlsx(
+          fieldBook: fieldBook,
+          measurements: measurements,
+          bmName: bmName,
+          startElevation: startElevation,
+          closingBmName: closingBmName,
+          projectName: projectName,
+          tolerance: tolerance,
+          proSettings: settings,
+          l10n: l10n,
+        );
+        await file.writeAsBytes(bytes);
+        files.add(XFile(file.path, mimeType: XlsxExporter.mimeType));
       }
     }
 
@@ -126,12 +182,18 @@ class BulkExportService {
       }
       if (summaryInputs.isNotEmpty) {
         final summaryName = _uniqueFileName(
-          '${_safeFileName(projectName)}_요약.csv',
+          '${_safeFileName(projectName)}_${l10n.exportSummaryFileSuffix}.csv',
           files.map((file) => file.name),
         );
         final file = File('${dir.path}/$summaryName');
         await file.writeAsString(
-          SubmissionSummaryReport.generateCsv(summaryInputs),
+          CsvExporter.withBom(
+            SubmissionSummaryReport.generateCsv(
+              summaryInputs,
+              tolerance: tolerance,
+              l10n: l10n,
+            ),
+          ),
         );
         files.add(XFile(file.path));
       }
@@ -148,6 +210,7 @@ class BulkExportService {
         fieldBooks: fieldBooks,
         measurementsByFieldBookId: measurementsByFieldBookId,
         fileNames: files.map((file) => file.name).toList(),
+        l10n: l10n,
       );
       final manifestName = _uniqueFileName(
         '${_safeFileName(projectName)}_manifest.txt',
@@ -191,6 +254,14 @@ class BulkExportService {
     if (fieldBook.startBmId == null) return 'BM';
     final bm = await benchMarkRepository.getById(fieldBook.startBmId!);
     return bm?.name ?? 'BM';
+  }
+
+  Future<String?> _resolveClosingBmName(FieldBook fieldBook) async {
+    final id = fieldBook.closingBmId;
+    if (fieldBook.closingMode != ClosingReferenceMode.benchmark || id == null) {
+      return null;
+    }
+    return (await benchMarkRepository.getById(id))?.name;
   }
 
   String _safeFileName(String value) {

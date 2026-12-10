@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ads/ad_providers.dart';
+import '../../analytics/analytics_events.dart';
+import '../../analytics/analytics_providers.dart';
+import '../../fieldbook/data/fieldbook_providers.dart';
 import 'benchmark_media_services.dart';
 import 'benchmark_repository.dart';
 import '../domain/benchmark.dart';
@@ -67,6 +70,14 @@ class BenchmarkListNotifier extends FamilyAsyncNotifier<List<BenchMark>, int> {
         kind: kind,
       ),
     );
+    ref
+        .read(analyticsServiceProvider)
+        .logEvent(AnalyticsEvents.benchmarkCreated, {
+          AnalyticsParams.kind: switch (kind) {
+            BenchMarkKind.bm => AnalyticsValues.bm,
+            BenchMarkKind.tbm => AnalyticsValues.tbm,
+          },
+        });
     ref.invalidateSelf();
   }
 
@@ -84,5 +95,8 @@ class BenchmarkListNotifier extends FamilyAsyncNotifier<List<BenchMark>, int> {
         .read(benchmarkPhotoStorageProvider)
         .deletePhoto(benchmark?.photoPath);
     ref.invalidateSelf();
+    // Field books referencing this BM had start_bm_id nulled by the FK rule;
+    // drop the cached copies so a later full-row update can't write it back.
+    ref.invalidate(fieldBookListProvider(arg));
   }
 }

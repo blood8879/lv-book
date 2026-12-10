@@ -3,10 +3,20 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Permissions above imply these hardware features as required; mark them
+         optional so devices without a mic/camera/GPS can still install. The app
+         degrades gracefully (quick memo, BM photo, coordinates are optional). -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.network" android:required="false"/>
 
     <application
-        android:label="레벨 야장"
-        android:name="${applicationName}"
+        android:label="@string/app_name"
+        android:name=".LvBookApplication"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -38,6 +48,36 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-7612314432840835~4899900662"/>
+        <!-- Google Analytics for Firebase: collection starts OFF; the app
+             turns it on at runtime only when the user's "Share usage
+             statistics" setting is on AND UMP allows analytics (outside
+             EEA / UK / CH, or analytics consent given), never in debug
+             builds. It then grants analytics_storage first and enables
+             collection; without consent it only disables collection
+             (lib/features/analytics/analytics_collection.dart).
+             analytics_storage keeps its 2.6.1 default on purpose: changing a
+             granted default to denied makes FA reset its data and upload a
+             cookieless first_open on every updated install (quiet-noti QA
+             U1); with collection off nothing is collected anyway.
+             Analytics only: no advertising ID, no ad storage / ad signals. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_default_allow_analytics_storage"
+            android:value="true"/>
+        <meta-data
+            android:name="google_analytics_default_allow_ad_storage"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_default_allow_ad_user_data"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -1,0 +1,2164 @@
+{
+  "@@locale": "en",
+  "adsNativeAdLabel": "Ad",
+  "@adsNativeAdLabel": {
+    "description": "Small label above the native ad card."
+  },
+  "adsPolicyBannerSubtitle": "An adaptive banner that fits the screen width is shown at the bottom.",
+  "@adsPolicyBannerSubtitle": {
+    "description": "Fixed ad policy rule; translate faithfully."
+  },
+  "adsPolicyBannerTitle": "Banner ads",
+  "adsPolicyExportSubtitle": "Shown only after sharing completes, at most 3 times a day and at least 10 minutes apart.",
+  "@adsPolicyExportSubtitle": {
+    "description": "Fixed ad policy rule; translate faithfully."
+  },
+  "adsPolicyExportTitle": "Export ads",
+  "adsPolicySection": "Ad policy",
+  "backupErrorBenchmarkCorrupted": "BM data is corrupted.",
+  "backupErrorCorrupted": "The backup data is corrupted.",
+  "backupErrorFieldBookCorrupted": "Level book data is corrupted.",
+  "backupErrorInvalidFormat": "The backup file format is invalid.",
+  "backupErrorMeasurementCorrupted": "Station data is corrupted.",
+  "backupErrorPhotoCorrupted": "Photo backup data is corrupted.",
+  "backupErrorProjectNotFound": "Project not found.",
+  "backupErrorUnsupported": "This backup file isn't supported.",
+  "benchmarkAccuracy": "Accuracy {accuracy} m",
+  "@benchmarkAccuracy": {
+    "description": "GPS accuracy, 1 decimal, formatted by caller.",
+    "placeholders": {
+      "accuracy": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkAddDialogTitle": "Add BM",
+  "benchmarkCopyCoordinateButton": "Copy coordinates",
+  "benchmarkCopyCoordinateText": "Lat {latitude}, Lon {longitude}",
+  "@benchmarkCopyCoordinateText": {
+    "description": "Clipboard text; 6 decimals formatted by caller.",
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkDeleteConfirm": "Delete \"{name}\" (elevation: {elevation})?",
+  "@benchmarkDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "elevation": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkDeleteDialogTitle": "Delete BM",
+  "benchmarkDescriptionLabel": "Description (optional)",
+  "benchmarkEditDialogTitle": "Edit BM",
+  "benchmarkElevationHint": "e.g. 100.000",
+  "benchmarkElevationInvalidError": "Enter the elevation as a number ({unit})",
+  "@benchmarkElevationInvalidError": {
+    "description": "BM form error. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkElevationLabel": "Elevation ({unit}) *",
+  "@benchmarkElevationLabel": {
+    "description": "BM form label. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkElevationLine": "Elevation {elevation} {unit}",
+  "@benchmarkElevationLine": {
+    "description": "BM list line. unit: m or ft.",
+    "placeholders": {
+      "elevation": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkEmptyMessage": "Add a BM/TBM as your elevation reference with the + button,\nthen load it as the start RL when writing a level book.",
+  "benchmarkEmptyTitle": "Add a BM (benchmark)",
+  "benchmarkKindLabel": "Type",
+  "benchmarkKindLine": "Type: {kind}",
+  "@benchmarkKindLine": {
+    "description": "kind is BM or TBM.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkLocationHintLabel": "Location hint",
+  "benchmarkLocationLine": "Location: {hint}",
+  "@benchmarkLocationLine": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkLocationPermissionDenied": "Location permission was denied.",
+  "benchmarkLocationPermissionDeniedForever": "Location permission was permanently denied. Allow it in the app settings.",
+  "@benchmarkLocationPermissionDeniedForever": {
+    "description": "Location permission notice (design rule: keep exact Korean)."
+  },
+  "benchmarkLocationServiceOff": "Location services are turned off on this device.",
+  "benchmarkMapOpenError": "Couldn't open a map app. Copy the coordinates instead.",
+  "benchmarkNameHint": "e.g. BM.1",
+  "benchmarkNameLabel": "BM name *",
+  "benchmarkNameRequiredError": "Enter a BM name",
+  "benchmarkNoSavedCoordinate": "No saved coordinates.",
+  "benchmarkNoSavedPhoto": "No saved photo.",
+  "benchmarkOpenMapButton": "Open map",
+  "benchmarkPhotoFileMissing": "Photo file not found.",
+  "benchmarkPhotoNeedsSavedBm": "Photos can only be added to a saved BM.",
+  "benchmarkPhotoSaveError": "Couldn't save the photo.",
+  "benchmarkPhotoSaved": "Photo saved",
+  "benchmarkPickPhotoButton": "Choose photo",
+  "benchmarkProGetButton": "Get Pro",
+  "@benchmarkProGetButton": {
+    "description": "BM location panel button (free users) that opens the Pro purchase screen (one-time purchase)."
+  },
+  "benchmarkProLocationPromo": "With Pro you can save TBM/BM photos and coordinates.",
+  "benchmarkProLocationSaved": "Pro location info saved",
+  "benchmarkProLocationTitle": "Pro location record",
+  "benchmarkProRequired": "Available after buying Lv Book Pro.",
+  "@benchmarkProRequired": {
+    "description": "Pro is a one-time purchase."
+  },
+  "benchmarkProtectionLabel": "Protection/check notes",
+  "benchmarkProtectionLine": "Protection: {note}",
+  "@benchmarkProtectionLine": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "benchmarkRecheckNoVerifiedDate": "No last-checked date. Re-check required",
+  "@benchmarkRecheckNoVerifiedDate": {
+    "description": "BM re-check warning (design rule: keep exact Korean)."
+  },
+  "benchmarkRecheckOutOfService": "This BM is out of service. It can't be used as the start BM of a new level book.",
+  "@benchmarkRecheckOutOfService": {
+    "description": "BM re-check warning (design rule: keep exact Korean)."
+  },
+  "benchmarkRecheckPossiblyDamaged": "This BM is possibly damaged. Re-check it on site before use.",
+  "@benchmarkRecheckPossiblyDamaged": {
+    "description": "BM re-check warning (design rule: keep exact Korean)."
+  },
+  "benchmarkRecheckStale": "{days, plural, =1{1 day since the last check. Re-check required} other{{days} days since the last check. Re-check required}}",
+  "@benchmarkRecheckStale": {
+    "description": "BM re-check warning (design rule: keep exact Korean).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "benchmarkRemovePhotoButton": "Remove photo",
+  "benchmarkSaveCurrentCoordinate": "Save current coordinates",
+  "benchmarkSavingCoordinate": "Saving coordinates",
+  "benchmarkStatusLabel": "Status",
+  "benchmarkStatusOutOfService": "Out of service",
+  "@benchmarkStatusOutOfService": {
+    "description": "BM status (enum stopped)."
+  },
+  "benchmarkStatusPossiblyDamaged": "Possibly damaged",
+  "@benchmarkStatusPossiblyDamaged": {
+    "description": "BM status (enum damagedSuspected)."
+  },
+  "benchmarkStatusUsable": "Usable",
+  "@benchmarkStatusUsable": {
+    "description": "BM status (enum available)."
+  },
+  "benchmarkTakePhotoButton": "Take photo",
+  "coreAdd": "Add",
+  "coreAppName": "Lv Book",
+  "@coreAppName": {
+    "description": "App name (MaterialApp title, app bar). Korean: 레벨야장."
+  },
+  "coreAppProName": "Lv Book Pro",
+  "@coreAppProName": {
+    "description": "Name of the one-time Pro purchase. Never call it a subscription."
+  },
+  "coreCancel": "Cancel",
+  "coreClose": "Close",
+  "coreConfirm": "OK",
+  "@coreConfirm": {
+    "description": "Generic confirm/acknowledge button (Korean 확인)."
+  },
+  "coreDelete": "Delete",
+  "coreEdit": "Edit",
+  "@coreEdit": {
+    "description": "Generic edit button (Korean 수정)."
+  },
+  "coreErrorWithDetail": "Error: {error}",
+  "@coreErrorWithDetail": {
+    "description": "Generic error with technical detail appended.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coreFileNotUtf8": "Only UTF-8 files are supported. In Excel, save the file again as \"CSV UTF-8 (Comma delimited)\".",
+  "@coreFileNotUtf8": {
+    "description": "Shown when a picked CSV/JSON file is not valid UTF-8."
+  },
+  "coreJudgementCheckRequired": "Check required",
+  "@coreJudgementCheckRequired": {
+    "description": "Misclosure judgement: exceeds tolerance (Korean 확인 필요). A warning, never 'Fail'/'Rejected'."
+  },
+  "coreJudgementOk": "OK",
+  "@coreJudgementOk": {
+    "description": "Short form of the within-tolerance judgement for tight cells/pills (Korean 적합)."
+  },
+  "coreJudgementWithinTolerance": "Within tolerance",
+  "@coreJudgementWithinTolerance": {
+    "description": "Misclosure judgement: within tolerance (Korean 적합). Long form."
+  },
+  "coreProcessing": "Processing…",
+  "coreRetry": "Retry",
+  "coreSave": "Save",
+  "coreSaved": "Saved",
+  "coreSelectedCount": "{count, plural, =0{None selected} =1{1 selected} other{{count} selected}}",
+  "@coreSelectedCount": {
+    "description": "Number of selected items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@exportAdjustmentNote": {
+    "description": "Distribution note under the table. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.",
+    "placeholders": {
+      "misclosure": {
+        "type": "String"
+      },
+      "setups": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBulkDeselectAll": "Clear",
+  "@exportBulkDeselectAll": {
+    "description": "App bar action: deselect all."
+  },
+  "exportBulkError": "Bulk export didn't complete: {error}",
+  "@exportBulkError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBulkFormatBoth": "Both",
+  "@exportBulkFormatBoth": {
+    "description": "Bulk export format segment: PDF and CSV."
+  },
+  "exportBulkFormatXlsx": "Excel",
+  "@exportBulkFormatXlsx": {
+    "description": "Bulk export format segment: Excel (.xlsx) workbooks."
+  },
+  "exportBulkManifestSubtitle": "Lists the selected level books, generated files and station counts.",
+  "exportBulkManifestTitle": "Include submission package manifest",
+  "exportBulkNothingToExport": "No selected level book has data to export",
+  "exportBulkProGetButton": "Get Pro",
+  "@exportBulkProGetButton": {
+    "description": "Bulk export lock banner button that opens the Pro purchase screen (one-time purchase)."
+  },
+  "exportBulkProOnlyBody": "Share several level books as PDF/CSV/Excel at once.",
+  "exportBulkProOnlyTitle": "Pro feature",
+  "exportBulkProRequired": "Available with Lv Book Pro (one-time purchase).",
+  "@exportBulkProRequired": {
+    "description": "Shown when a non-Pro user tries bulk export."
+  },
+  "exportBulkSelectAll": "All",
+  "@exportBulkSelectAll": {
+    "description": "App bar action: select all."
+  },
+  "exportBulkShareButton": "{count, plural, =1{Share 1 level book} other{Share {count} level books}}",
+  "@exportBulkShareButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBulkShared": "{count, plural, =1{Shared 1 file} other{Shared {count} files}}",
+  "@exportBulkShared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBulkSummarySubtitle": "Puts each level book's BM, section, misclosure and result in one file.",
+  "exportBulkSummaryTitle": "Include check/submission summary CSV",
+  "exportBulkTitle": "Bulk export",
+  "@exportBulkTitle": {
+    "description": "Bulk export screen title."
+  },
+  "exportCheckAdjustment": "Misclosure distribution",
+  "@exportCheckAdjustment": {
+    "description": "Check box / CSV / Excel label before the distribution note."
+  },
+  "exportCheckAllowed": "Allowed",
+  "@exportCheckAllowed": {
+    "description": "Allowed misclosure label, value like '±0.0050'."
+  },
+  "exportCheckAllowedUnavailable": "n/a (enter the route length)",
+  "@exportCheckAllowedUnavailable": {
+    "description": "Allowed misclosure value when the K·√L rule has no route length."
+  },
+  "exportCheckDifference": "Difference",
+  "@exportCheckDifference": {
+    "description": "Arithmetic check: ΣBS − ΣFS."
+  },
+  "exportCheckFinalRl": "Final RL",
+  "@exportCheckFinalRl": {
+    "description": "Arithmetic check: final reduced level."
+  },
+  "exportCheckMisclosure": "Misclosure",
+  "@exportCheckMisclosure": {
+    "description": "Misclosure = Final RL - closing RL (4 decimals, signed)."
+  },
+  "exportCheckMisclosureUnavailable": "n/a (no closing RL)",
+  "@exportCheckMisclosureUnavailable": {
+    "description": "Misclosure value when no closing BM/RL is set; only the arithmetic check is judged."
+  },
+  "exportCheckResult": "Result",
+  "@exportCheckResult": {
+    "description": "Arithmetic check judgement label. Never 'Pass/Fail'."
+  },
+  "exportCheckRiseFallDifference": "ΣRise − ΣFall",
+  "@exportCheckRiseFallDifference": {
+    "description": "Check box: ΣRise − ΣFall (equals ΣBS − ΣFS and Final − Start)."
+  },
+  "exportCheckRlDifference": "Final - Start",
+  "@exportCheckRlDifference": {
+    "description": "Arithmetic check: Final RL − Start RL (equals ΣBS − ΣFS)."
+  },
+  "exportCheckStartRl": "Start RL",
+  "@exportCheckStartRl": {
+    "description": "Arithmetic check: first reduced level."
+  },
+  "exportCheckSumBs": "ΣBS",
+  "@exportCheckSumBs": {
+    "description": "Check box / CSV summary: sum of backsights. Must start with Σ (CsvImporter stops the table at a Σ row)."
+  },
+  "exportCheckSumFall": "ΣFall",
+  "@exportCheckSumFall": {
+    "description": "Check box: sum of falls."
+  },
+  "exportCheckSumFs": "ΣFS",
+  "@exportCheckSumFs": {
+    "description": "Check box / CSV summary: sum of foresights. Must start with Σ."
+  },
+  "exportCheckSumRise": "ΣRise",
+  "@exportCheckSumRise": {
+    "description": "Check box: sum of rises."
+  },
+  "exportCheckTitle": "Arithmetic check",
+  "@exportCheckTitle": {
+    "description": "Title of the arithmetic check box."
+  },
+  "exportCheckTitleWithClosure": "Arithmetic check and misclosure",
+  "@exportCheckTitleWithClosure": {
+    "description": "PDF check box title when a closing RL is known."
+  },
+  "exportCheckToleranceRule": "Tolerance rule",
+  "@exportCheckToleranceRule": {
+    "description": "Check box label before the formula, e.g. '±10 mm·√2.40 km = ±15.5 mm'."
+  },
+  "exportCheckValue": "{label} = {value}",
+  "@exportCheckValue": {
+    "description": "An arithmetic-check line in the PDF, e.g. 'ΣBS = 2.700'. Value is preformatted.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "exportClosingLoopName": "{name} (loop)",
+  "@exportClosingLoopName": {
+    "description": "PDF header value when the run closes on the start BM.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportColumnAdjustedRl": "Adjusted RL",
+  "@exportColumnAdjustedRl": {
+    "description": "Measurement table column: RL + correction. Derived: CsvImporter recognises and ignores it."
+  },
+  "exportColumnBs": "BS",
+  "@exportColumnBs": {
+    "description": "Measurement table column: backsight."
+  },
+  "exportColumnCorrection": "Correction",
+  "@exportColumnCorrection": {
+    "description": "Measurement table column: distributed misclosure correction (signed). Only for books distributing their misclosure. Derived: CsvImporter recognises and ignores it."
+  },
+  "exportColumnCutFill": "Cut(+)/Fill(−)",
+  "@exportColumnCutFill": {
+    "description": "Measurement table column: cut (+) / fill (−) = RL − design level."
+  },
+  "exportColumnDesign": "Design level",
+  "@exportColumnDesign": {
+    "description": "Measurement table column: design (planned) level. Only when the book shows design levels. CsvImporter matches it in both languages."
+  },
+  "exportColumnFall": "Fall",
+  "@exportColumnFall": {
+    "description": "Table column of a rise-and-fall book."
+  },
+  "exportColumnFs": "FS",
+  "@exportColumnFs": {
+    "description": "Measurement table column: foresight."
+  },
+  "exportColumnHi": "HI",
+  "@exportColumnHi": {
+    "description": "Measurement table column: height of instrument."
+  },
+  "exportColumnIs": "IS",
+  "@exportColumnIs": {
+    "description": "Table column: intermediate sight reading (English exports only)."
+  },
+  "exportColumnNo": "No.",
+  "@exportColumnNo": {
+    "description": "Measurement table column: row number."
+  },
+  "exportColumnRemarks": "Remarks",
+  "@exportColumnRemarks": {
+    "description": "Measurement table column: remarks (TP marker)."
+  },
+  "exportColumnRise": "Rise",
+  "@exportColumnRise": {
+    "description": "Table column of a rise-and-fall book."
+  },
+  "exportColumnRl": "RL",
+  "@exportColumnRl": {
+    "description": "Measurement table column: reduced level."
+  },
+  "exportColumnStation": "Station",
+  "@exportColumnStation": {
+    "description": "Measurement table column: station name."
+  },
+  "exportColumnTarget": "Target reading",
+  "@exportColumnTarget": {
+    "description": "Measurement table column after Cut/Fill: stakeout target staff reading = HI of the current setup − design level. Not read back by CsvImporter (derived)."
+  },
+  "exportCompanyNotSet": "Company name not set",
+  "@exportCompanyNotSet": {
+    "description": "PDF header when Pro branding is on but no company name was entered."
+  },
+  "exportCsvError": "Couldn't create the CSV: {error}",
+  "@exportCsvError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportCutLetter": "C",
+  "@exportCutLetter": {
+    "description": "PDF prefix of a cut value ('C 0.125')."
+  },
+  "exportDocTitle": "Differential leveling level book",
+  "@exportDocTitle": {
+    "description": "Title printed at the top of the exported PDF/CSV level book."
+  },
+  "exportDocTitleWithTemplate": "Differential leveling level book · {template}",
+  "@exportDocTitleWithTemplate": {
+    "description": "PDF title with the selected document template name.",
+    "placeholders": {
+      "template": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFieldAuthor": "Prepared by",
+  "@exportFieldAuthor": {
+    "description": "Exported document field: author."
+  },
+  "exportFieldBmElevation": "BM elevation",
+  "@exportFieldBmElevation": {
+    "description": "Exported document field: starting benchmark elevation."
+  },
+  "exportFieldChecker": "Checker",
+  "@exportFieldChecker": {
+    "description": "Exported document field."
+  },
+  "exportFieldClosingBm": "Closing BM",
+  "@exportFieldClosingBm": {
+    "description": "Header/CSV metadata label: BM the run closes on."
+  },
+  "exportFieldClosingRl": "Closing RL",
+  "@exportFieldClosingRl": {
+    "description": "Header/CSV metadata label: known RL the run closes on (3 decimals)."
+  },
+  "exportFieldCompany": "Company",
+  "@exportFieldCompany": {
+    "description": "Exported document field: company name."
+  },
+  "exportFieldDate": "Date",
+  "@exportFieldDate": {
+    "description": "Exported document field: survey date."
+  },
+  "exportFieldInstrument": "Instrument",
+  "@exportFieldInstrument": {
+    "description": "Exported document field."
+  },
+  "exportFieldJobNumber": "Job no.",
+  "@exportFieldJobNumber": {
+    "description": "Exported document field: job number."
+  },
+  "exportFieldMemo": "Memo",
+  "@exportFieldMemo": {
+    "description": "Exported document field: level book memo."
+  },
+  "exportFieldProject": "Project",
+  "@exportFieldProject": {
+    "description": "Excel header field: project name."
+  },
+  "exportFieldReductionMethod": "Reduction method",
+  "@exportFieldReductionMethod": {
+    "description": "Header/CSV metadata label: HI or rise and fall. CsvImporter accepts both languages."
+  },
+  "exportFieldReviewDate": "Review date",
+  "@exportFieldReviewDate": {
+    "description": "Exported document field."
+  },
+  "exportFieldReviewMemo": "Review memo",
+  "@exportFieldReviewMemo": {
+    "description": "Exported document field."
+  },
+  "exportFieldReviewStatus": "Review status",
+  "@exportFieldReviewStatus": {
+    "description": "Exported document field."
+  },
+  "exportFieldRouteLength": "Route length",
+  "@exportFieldRouteLength": {
+    "description": "Header/CSV metadata: one-way route length L of the run (km for metres, mi for feet) used by the K·√L tolerance. CsvImporter matches it in every language."
+  },
+  "exportFieldSection": "Section",
+  "@exportFieldSection": {
+    "description": "Exported document field: work section."
+  },
+  "exportFieldStartBm": "Start BM",
+  "@exportFieldStartBm": {
+    "description": "Exported document field: starting benchmark."
+  },
+  "exportFieldSurveyor": "Surveyor",
+  "@exportFieldSurveyor": {
+    "description": "Exported document field."
+  },
+  "exportFieldTitle": "Level book",
+  "@exportFieldTitle": {
+    "description": "Exported document field: level book title."
+  },
+  "exportFieldUnit": "Unit",
+  "@exportFieldUnit": {
+    "description": "Header/CSV metadata label for the length unit (m / ft)."
+  },
+  "exportFieldWeather": "Weather",
+  "@exportFieldWeather": {
+    "description": "Exported document field."
+  },
+  "exportFillLetter": "F",
+  "@exportFillLetter": {
+    "description": "PDF prefix of a fill value ('F 0.040')."
+  },
+  "exportImportDateMissing": "The file has no date, so it was set to {date}.",
+  "@exportImportDateMissing": {
+    "description": "CSV import warning.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportDateUnrecognized": "Couldn't read the date \"{value}\", so it was set to {date}.",
+  "@exportImportDateUnrecognized": {
+    "description": "CSV import warning.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportDefaultTitle": "Imported level book",
+  "@exportImportDefaultTitle": {
+    "description": "Title for an imported level book when the CSV has none."
+  },
+  "exportImportHeaderNotFound": "Couldn't find the measurement table header.",
+  "@exportImportHeaderNotFound": {
+    "description": "CSV/Excel import error."
+  },
+  "exportImportInvalidNumber": "Row {row}: {column} is not a valid number.",
+  "@exportImportInvalidNumber": {
+    "description": "CSV import error; row is the 1-based CSV line.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportUnitMismatch": "The file is in {fileUnit} but the app is set to {appUnit}. Numbers were imported unchanged.",
+  "@exportImportUnitMismatch": {
+    "description": "CSV import warning when the file unit differs from the app unit.",
+    "placeholders": {
+      "fileUnit": {
+        "type": "String"
+      },
+      "appUnit": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImportUtf8Only": "Only UTF-8 CSV is supported. Some characters are garbled, so the file can't be imported. In Excel, save it again as \"CSV UTF-8 (Comma delimited)\".",
+  "@exportImportUtf8Only": {
+    "description": "CSV import error: not UTF-8."
+  },
+  "exportImportXlsxLegacy": "Old .xls files and password-protected workbooks can't be read. In Excel, save it as .xlsx (Excel Workbook) without a password.",
+  "@exportImportXlsxLegacy": {
+    "description": "Excel import error: old binary .xls or an encrypted workbook."
+  },
+  "exportImportXlsxUnreadable": "Couldn't read this Excel file. It may be damaged. Open it in Excel and save it again as .xlsx.",
+  "@exportImportXlsxUnreadable": {
+    "description": "Excel import error: the .xlsx is damaged or not a workbook."
+  },
+  "exportJudgementToleranceUnavailable": "Tolerance unavailable — enter the route length",
+  "@exportJudgementToleranceUnavailable": {
+    "description": "Result when the K·√L tolerance cannot be computed (no route length). Never a pass/fail word."
+  },
+  "exportLabelValue": "{label}: {value}",
+  "@exportLabelValue": {
+    "description": "A label/value pair in an exported document.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "exportManifestFieldBookLine": "- {title}: {count, plural, =1{1 station} other{{count} stations}}, review status {status}",
+  "@exportManifestFieldBookLine": {
+    "description": "Manifest: one level book line.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "exportManifestFileCount": "Files: {count}",
+  "@exportManifestFileCount": {
+    "description": "Manifest: number of files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportManifestIncludedFiles": "Included files",
+  "@exportManifestIncludedFiles": {
+    "description": "Manifest: heading for the file list."
+  },
+  "exportManifestSite": "Site: {name}",
+  "@exportManifestSite": {
+    "description": "Manifest: site name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportManifestSiteNotSet": "Site name not set",
+  "@exportManifestSiteNotSet": {
+    "description": "Manifest: no site name."
+  },
+  "exportManifestTitle": "Lv Book submission package",
+  "@exportManifestTitle": {
+    "description": "First line of the submission package manifest."
+  },
+  "exportPackageNoFieldBooks": "There are no level books to package.",
+  "@exportPackageNoFieldBooks": {
+    "description": "Submission package error."
+  },
+  "exportPackageNoFiles": "There are no files to package.",
+  "@exportPackageNoFiles": {
+    "description": "Submission package error."
+  },
+  "exportPackageZipError": "Couldn't create the submission package ZIP.",
+  "@exportPackageZipError": {
+    "description": "Submission package error."
+  },
+  "exportPdfError": "Couldn't create the PDF: {error}",
+  "@exportPdfError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportProfileAdFailedBody": "Please try again later, or upgrade to Pro to export right away without ads.",
+  "exportProfileAdFailedTitle": "Couldn't load the ad",
+  "exportProfileAdLoading": "Loading the ad…",
+  "exportProfileAdNotEarned": "Watch the ad to the end to export the profile.",
+  "exportProfileChainage": "Chainage",
+  "@exportProfileChainage": {
+    "description": "Profile PDF: horizontal distance along the line (row label in the data table)."
+  },
+  "exportProfileDocTitle": "Longitudinal profile",
+  "@exportProfileDocTitle": {
+    "description": "Title of the profile PDF."
+  },
+  "exportProfileError": "Couldn't create the profile PDF: {error}",
+  "@exportProfileError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportProfileExaggeration": "Vertical exaggeration {ratio}",
+  "@exportProfileExaggeration": {
+    "description": "Profile PDF: vertical scale divided by horizontal scale, e.g. ×20.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "exportProfileExaggerationNotApplicable": "Vertical exaggeration: n/a (horizontal axis not to scale)",
+  "@exportProfileExaggerationNotApplicable": {
+    "description": "Profile PDF when stations are equally spaced."
+  },
+  "exportProfileGetPro": "See Pro",
+  "exportProfileNoData": "A profile needs at least two stations with a ground level (RL).",
+  "@exportProfileNoData": {
+    "description": "Snackbar when the field book has fewer than two stations with an RL."
+  },
+  "exportProfileOmitted": "{count, plural, =1{1 BM/TP point without chainage is not plotted.} other{{count} BM/TP points without chainage are not plotted.}}",
+  "@exportProfileOmitted": {
+    "description": "Profile PDF footnote: benchmark / turning points left out of the profile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportProfilePdfTooltip": "Profile PDF",
+  "@exportProfilePdfTooltip": {
+    "description": "Export screen app bar button: share a longitudinal profile (ground level along the stations) as a PDF. Pro feature."
+  },
+  "exportProfileProBody": "Upgrade to Pro to export profiles any time without ads, or watch a short ad to export this profile once.",
+  "exportProfileProBodyNoAd": "Upgrade to Pro to export the longitudinal profile as a PDF.",
+  "exportProfileProTitle": "Profile PDF is a Pro feature",
+  "exportProfileSpacingChainage": "Horizontal axis: chainage read from the station names (No. stations 20 apart).",
+  "@exportProfileSpacingChainage": {
+    "description": "Profile PDF footnote when stations are placed at their real chainage."
+  },
+  "exportProfileSpacingEqual": "Horizontal axis: stations equally spaced; the station names carry no chainage (not to scale).",
+  "@exportProfileSpacingEqual": {
+    "description": "Profile PDF footnote when stations are equally spaced."
+  },
+  "exportProfileWatchAd": "Watch an ad to export once",
+  "exportReductionHi": "Height of instrument",
+  "@exportReductionHi": {
+    "description": "Reduction method value in PDF/CSV."
+  },
+  "exportReductionRiseFall": "Rise and fall",
+  "@exportReductionRiseFall": {
+    "description": "Reduction method value in PDF/CSV."
+  },
+  "exportReviewStatusDraft": "Draft",
+  "@exportReviewStatusDraft": {
+    "description": "Review status in exported documents."
+  },
+  "exportReviewStatusNeedsCheck": "Needs check",
+  "@exportReviewStatusNeedsCheck": {
+    "description": "Review status in exported documents."
+  },
+  "exportReviewStatusReviewed": "Reviewed",
+  "@exportReviewStatusReviewed": {
+    "description": "Review status in exported documents."
+  },
+  "exportScreenTitle": "Export",
+  "@exportScreenTitle": {
+    "description": "Export screen title."
+  },
+  "exportShareCsvTooltip": "Share CSV",
+  "exportSharePdfTooltip": "Share PDF",
+  "exportShareXlsxTooltip": "Share Excel (.xlsx)",
+  "@exportShareXlsxTooltip": {
+    "description": "Export screen app bar button: share the level book as an Excel workbook."
+  },
+  "exportSignatureApproved": "Approved",
+  "@exportSignatureApproved": {
+    "description": "PDF signature box."
+  },
+  "exportSignatureChecked": "Checked",
+  "@exportSignatureChecked": {
+    "description": "PDF signature box."
+  },
+  "exportSignaturePrepared": "Prepared",
+  "@exportSignaturePrepared": {
+    "description": "PDF signature box."
+  },
+  "exportSummaryFileSuffix": "summary",
+  "@exportSummaryFileSuffix": {
+    "description": "Word appended to the summary CSV file name ('<site>_summary.csv')."
+  },
+  "exportSummaryNoSelection": "Select level books to summarize.",
+  "@exportSummaryNoSelection": {
+    "description": "Summary report error."
+  },
+  "exportXlsxError": "Couldn't create the Excel file: {error}",
+  "@exportXlsxError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportXlsxSheetName": "Level book",
+  "@exportXlsxSheetName": {
+    "description": "Excel worksheet (tab) name of the level book. Max 31 characters, no []:*?/\\."
+  },
+  "fieldbookAddTenRowsTooltip": "Add 10 rows",
+  "fieldbookAdjustmentNotApplied": "Check required — not distributed",
+  "@fieldbookAdjustmentNotApplied": {
+    "description": "Editor summary line when distribution is on but the arithmetic check fails or the tolerance cannot be computed."
+  },
+  "fieldbookAdjustmentNote": "Misclosure {misclosure} distributed equally over {setups, plural, =1{1 setup} other{{setups} setups}}",
+  "@fieldbookAdjustmentNote": {
+    "description": "Editor summary line when the misclosure is distributed. misclosure: signed value with unit, e.g. '+4 mm' or '-0.013 ft'.",
+    "placeholders": {
+      "misclosure": {
+        "type": "String"
+      },
+      "setups": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldbookAdjustmentOutsideTolerance": "Outside tolerance — not distributed",
+  "@fieldbookAdjustmentOutsideTolerance": {
+    "description": "Editor summary line when distribution is on but the misclosure exceeds the tolerance."
+  },
+  "fieldbookAdjustmentToggleHelp": "With a closing RL within tolerance, spreads the misclosure equally over the instrument setups and adds Correction and Adjusted RL columns.",
+  "@fieldbookAdjustmentToggleHelp": {
+    "description": "Helper under the misclosure distribution switch."
+  },
+  "fieldbookAdjustmentToggleLabel": "Distribute misclosure",
+  "@fieldbookAdjustmentToggleLabel": {
+    "description": "Switch in the editor's review panel (next to the tolerance) that distributes the misclosure over the instrument setups for this level book."
+  },
+  "fieldbookArithmeticCheckResult": "Arithmetic check: {result}",
+  "@fieldbookArithmeticCheckResult": {
+    "description": "Validation bar headline; result is a judgement such as 'Within tolerance'.",
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookBackupPasteHint": "Or paste the contents of a shared lvbook_backup.json.",
+  "fieldbookBackupRestoredMessage": "Backup restored as a new project.",
+  "fieldbookBmNameHint": "e.g. BM.1",
+  "fieldbookBmNameLabel": "BM name (optional)",
+  "fieldbookBulkExportButton": "Bulk export",
+  "fieldbookCheckArithmetic": "Arithmetic check",
+  "@fieldbookCheckArithmetic": {
+    "description": "Checklist chip: ΣBS − ΣFS = Final RL − Start RL."
+  },
+  "fieldbookCheckEmptyRows": "Empty rows",
+  "fieldbookCheckFirstBs": "First BS",
+  "fieldbookCheckLastFs": "Last FS",
+  "fieldbookCheckRiseFall": "Rise/Fall check",
+  "@fieldbookCheckRiseFall": {
+    "description": "Validation chip: ΣRise − ΣFall = ΣBS − ΣFS = Final RL − Start RL."
+  },
+  "fieldbookCheckStationRows": "Station rows",
+  "fieldbookCheckTolerance": "Tolerance",
+  "fieldbookCheckTpComplete": "TP complete",
+  "fieldbookCheckerLabel": "Checker",
+  "fieldbookChooseBackupFile": "Choose backup file (.json)",
+  "fieldbookChooseCsvFile": "Choose file (.csv, .xlsx)",
+  "fieldbookClosingApply": "Apply",
+  "@fieldbookClosingApply": {
+    "description": "Bottom sheet button."
+  },
+  "fieldbookClosingBmLabel": "Closing BM",
+  "@fieldbookClosingBmLabel": {
+    "description": "Dropdown label."
+  },
+  "fieldbookClosingElevationLabel": "Closing RL ({unit})",
+  "@fieldbookClosingElevationLabel": {
+    "description": "Manual closing RL input label. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookClosingInvalid": "Enter a valid RL.",
+  "@fieldbookClosingInvalid": {
+    "description": "Validation error for the closing reference sheet."
+  },
+  "fieldbookClosingLabel": "Closing RL",
+  "@fieldbookClosingLabel": {
+    "description": "Editor top bar: label of the closing reference control."
+  },
+  "fieldbookClosingLoop": "Start BM (loop)",
+  "@fieldbookClosingLoop": {
+    "description": "Closing reference option: the run returns to the start BM."
+  },
+  "fieldbookClosingLoopShort": "Loop",
+  "@fieldbookClosingLoopShort": {
+    "description": "Short name of the loop closing (closes on the start BM)."
+  },
+  "fieldbookClosingManual": "Manual RL",
+  "@fieldbookClosingManual": {
+    "description": "Closing reference option: type a known RL."
+  },
+  "fieldbookClosingManualShort": "Manual",
+  "@fieldbookClosingManualShort": {
+    "description": "Short name of a manually entered closing RL."
+  },
+  "fieldbookClosingNoBm": "No usable BM in this project.",
+  "@fieldbookClosingNoBm": {
+    "description": "Shown when the project has no selectable BM."
+  },
+  "fieldbookClosingNone": "None",
+  "@fieldbookClosingNone": {
+    "description": "Closing reference option: none."
+  },
+  "fieldbookClosingNotSet": "Not set",
+  "@fieldbookClosingNotSet": {
+    "description": "Editor top bar: no closing reference."
+  },
+  "fieldbookClosingOtherBm": "Other BM",
+  "@fieldbookClosingOtherBm": {
+    "description": "Closing reference option: another project BM."
+  },
+  "fieldbookClosingSheetHelp": "Misclosure = Final RL − closing RL. Without a closing reference only the arithmetic check is shown.",
+  "@fieldbookClosingSheetHelp": {
+    "description": "Bottom sheet help text."
+  },
+  "fieldbookClosingSheetTitle": "Closing reference",
+  "@fieldbookClosingSheetTitle": {
+    "description": "Bottom sheet title."
+  },
+  "fieldbookClosingSummary": "{name} · {rl}",
+  "@fieldbookClosingSummary": {
+    "description": "Editor top bar value, e.g. 'Loop · 100.000'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rl": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookColumnAdjustedRl": "Adj. RL",
+  "@fieldbookColumnAdjustedRl": {
+    "description": "Editor table header of the read-only adjusted RL column (RL + correction); must fit ~68 px."
+  },
+  "fieldbookColumnBs": "BS",
+  "@fieldbookColumnBs": {
+    "description": "Editor table header: backsight (Spanish VAt). Keep very short."
+  },
+  "fieldbookColumnCorrection": "Corr.",
+  "@fieldbookColumnCorrection": {
+    "description": "Editor table header of the read-only distributed correction column ('−0.002'); must fit ~58 px."
+  },
+  "fieldbookColumnCutFill": "Cut(+)/Fill(−)",
+  "@fieldbookColumnCutFill": {
+    "description": "Editor table header of the read-only cut/fill column (RL − design)."
+  },
+  "fieldbookColumnDesign": "Design",
+  "@fieldbookColumnDesign": {
+    "description": "Editor table header of the editable design level column; must fit ~68 px."
+  },
+  "fieldbookColumnFs": "FS",
+  "@fieldbookColumnFs": {
+    "description": "Editor table header: foresight (Spanish VAd). Keep very short."
+  },
+  "fieldbookColumnHi": "HI",
+  "fieldbookColumnNo": "Stn",
+  "fieldbookColumnRiseFall": "Rise/Fall",
+  "@fieldbookColumnRiseFall": {
+    "description": "Editor table header of the signed rise(+)/fall(−) column; must fit ~68 px."
+  },
+  "fieldbookColumnRl": "RL",
+  "fieldbookColumnTarget": "Target",
+  "@fieldbookColumnTarget": {
+    "description": "Editor table header of the read-only stakeout target staff reading (HI in effect − design level); must fit ~70 px."
+  },
+  "fieldbookContinueButton": "Continue",
+  "fieldbookCopyName": "{name} copy",
+  "@fieldbookCopyName": {
+    "description": "Name given to a duplicated level book or row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookCreateButton": "Create",
+  "fieldbookCsvImportError": "Couldn't import: {error}",
+  "@fieldbookCsvImportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookCsvImported": "Level book imported",
+  "fieldbookCsvImportedWithWarnings": "Level book imported. {warnings}",
+  "@fieldbookCsvImportedWithWarnings": {
+    "placeholders": {
+      "warnings": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookCsvPasteHint": "Or paste CSV exported from Lv Book.",
+  "fieldbookCutLetter": "C",
+  "@fieldbookCutLetter": {
+    "description": "One-letter prefix of a cut value in the editor ('C 0.125'): ground above design."
+  },
+  "fieldbookDefaultTitle": "Level book {number}",
+  "@fieldbookDefaultTitle": {
+    "description": "New level book: title used when the title field is left blank (also its hint). number: 1-based count of books in the site.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldbookDeleteConfirm": "Delete level book \"{title}\"?",
+  "@fieldbookDeleteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookDeleteRowConfirm": "Delete row {row}?",
+  "@fieldbookDeleteRowConfirm": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldbookDeleteRowTitle": "Delete row",
+  "fieldbookDeleteTitle": "Delete level book",
+  "fieldbookDesignToggleHelp": "Adds a Design column. Cut/fill = RL − design: C (cut) when the ground is above design, F (fill) when below. Target = HI − design: the staff reading to stake out.",
+  "@fieldbookDesignToggleHelp": {
+    "description": "Helper under the design level switch."
+  },
+  "fieldbookDesignToggleLabel": "Design level & cut/fill",
+  "@fieldbookDesignToggleLabel": {
+    "description": "Switch in the editor's review panel that shows the Design / Cut-Fill columns for this level book."
+  },
+  "fieldbookDuplicateError": "Couldn't duplicate level book: {error}",
+  "@fieldbookDuplicateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookDuplicateStructure": "Duplicate structure",
+  "fieldbookDuplicatedMessage": "Level book structure duplicated",
+  "fieldbookEditStationTitle": "Edit station",
+  "fieldbookEmptyMessage": "Enter the start BM and its RL, then type BS/FS: HI and RL are calculated as you go.\nYou can also import existing records from CSV or Excel.",
+  "fieldbookEmptyTitle": "Create your first level book",
+  "fieldbookEnterManually": "Enter manually",
+  "fieldbookExportCheckTitle": "Check before export",
+  "fieldbookExportTooltip": "Export",
+  "fieldbookFabLabel": "Level book",
+  "fieldbookFillLetter": "F",
+  "@fieldbookFillLetter": {
+    "description": "One-letter prefix of a fill value in the editor ('F 0.040'): ground below design."
+  },
+  "fieldbookImportButton": "Import",
+  "fieldbookImportCsv": "Import CSV / Excel",
+  "fieldbookInstrumentLabel": "Instrument",
+  "fieldbookIssueArithmeticMismatch": "Arithmetic check doesn't balance — check the RLs.",
+  "@fieldbookIssueArithmeticMismatch": {
+    "description": "Warning: ΣBS − ΣFS differs from Final RL − Start RL."
+  },
+  "fieldbookIssueEmptyRows": "Remove rows with no readings.",
+  "fieldbookIssueExceedsTolerance": "Exceeds tolerance — check the readings.",
+  "fieldbookIssueFirstBsMissing": "The first row needs a backsight (BS).",
+  "fieldbookIssueLastFsMissing": "The last row needs a foresight (FS).",
+  "fieldbookIssueNoStationRows": "Add at least one station row.",
+  "fieldbookIssueRiseFallMismatch": "ΣRise − ΣFall does not match ΣBS − ΣFS. Check the readings.",
+  "@fieldbookIssueRiseFallMismatch": {
+    "description": "Validation warning for rise-and-fall books."
+  },
+  "fieldbookIssueRouteLengthMissing": "Enter the route length to judge the misclosure (K·√L).",
+  "@fieldbookIssueRouteLengthMissing": {
+    "description": "Validation message when the K·√L tolerance has no route length."
+  },
+  "fieldbookIssueTpIncomplete": "TP rows need both BS and FS.",
+  "fieldbookJobNumberLabel": "Job no.",
+  "fieldbookMisclosureCheckResult": "Misclosure: {result}",
+  "@fieldbookMisclosureCheckResult": {
+    "description": "Validation bar headline when a closing RL is known; result is 'Within tolerance' / 'Check required'.",
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookNewTitle": "New level book",
+  "fieldbookNextStepHintMessage": "End on a known BM: set it with Closing RL at the top and enter its FS. The misclosure is checked below, and Export makes the PDF.",
+  "@fieldbookNextStepHintMessage": {
+    "description": "Editor: body of the one-time next-step hint (closing BM -> misclosure -> export)."
+  },
+  "fieldbookNextStepHintTitle": "Next: close the run",
+  "@fieldbookNextStepHintTitle": {
+    "description": "Editor: title of the one-time hint shown after the first few readings."
+  },
+  "fieldbookNoDataToExport": "No data to export",
+  "fieldbookNoSearchResults": "No results",
+  "fieldbookReductionHelp": "Rise & Fall shows the rise/fall of each reading and adds the ΣRise − ΣFall check. RLs are the same.",
+  "@fieldbookReductionHelp": {
+    "description": "Helper under the reduction method selector."
+  },
+  "fieldbookReductionHi": "HI",
+  "@fieldbookReductionHi": {
+    "description": "Reduction method: height of instrument (short, segmented button)."
+  },
+  "fieldbookReductionMethodLabel": "Reduction method",
+  "@fieldbookReductionMethodLabel": {
+    "description": "Label for the HI / Rise & Fall selector."
+  },
+  "fieldbookReductionRiseFall": "Rise & Fall",
+  "@fieldbookReductionRiseFall": {
+    "description": "Reduction method: rise and fall (short, segmented button)."
+  },
+  "fieldbookRestoreBackupError": "Couldn't restore backup: {error}",
+  "@fieldbookRestoreBackupError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookRestoreBackupJson": "Restore backup JSON",
+  "fieldbookRestoreButton": "Restore",
+  "fieldbookReviewMemoHint": "e.g. Confirmed by supervisor",
+  "fieldbookReviewMemoLabel": "Review notes",
+  "fieldbookReviewPanelTitle": "Review",
+  "fieldbookReviewSaveButton": "Save review",
+  "fieldbookReviewSavedMessage": "Review info saved",
+  "fieldbookReviewStatusLabel": "Review status",
+  "fieldbookReviewTodayButton": "Set review date to today",
+  "fieldbookReviewedOn": "Reviewed {date}",
+  "@fieldbookReviewedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookRouteLengthHelper": "One-way length of the run, used by the K·√L tolerance.",
+  "@fieldbookRouteLengthHelper": {
+    "description": "Helper under the route length input."
+  },
+  "fieldbookRouteLengthLabel": "Route length ({unit})",
+  "@fieldbookRouteLengthLabel": {
+    "description": "Review panel input: one-way length L of the run for the K·√L tolerance. unit: km or mi.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookRowActionsTooltip": "Row actions",
+  "fieldbookRowDeletedMessage": "Row deleted",
+  "@fieldbookRowDeletedMessage": {
+    "description": "Snack bar after deleting a level book row; offers Undo."
+  },
+  "fieldbookRowDuplicate": "Duplicate row",
+  "fieldbookRowInsertBelow": "Insert row below",
+  "fieldbookRowSetManualTp": "Set manual TP",
+  "fieldbookRowUnsetManualTp": "Unset manual TP",
+  "fieldbookSampleGuideMessage": "HI/RL are calculated as you type and the misclosure is checked below. Tap Export to see the PDF. Delete the sample site anytime from the home screen.",
+  "@fieldbookSampleGuideMessage": {
+    "description": "Editor: body of the sample guide card."
+  },
+  "fieldbookSampleGuideTitle": "This is a sample level book",
+  "@fieldbookSampleGuideTitle": {
+    "description": "Editor: title of the guide card shown when the sample book is opened from the first-run home screen."
+  },
+  "fieldbookSaveStatusAutosaved": "Autosaved",
+  "fieldbookSaveStatusError": "Not saved",
+  "fieldbookSaveStatusPending": "Autosave pending",
+  "fieldbookSaveStatusSaved": "Saved",
+  "fieldbookSavedMessage": "Saved",
+  "fieldbookSearchHint": "Title, section, surveyor, date",
+  "fieldbookSearchLabel": "Search level books",
+  "fieldbookSelectBm": "Select BM",
+  "fieldbookShareBackup": "Share project backup",
+  "fieldbookShareBackupError": "Couldn't share backup: {error}",
+  "@fieldbookShareBackupError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookSiteDetailsSummary": "Surveyor, instrument, weather…",
+  "fieldbookSiteDetailsTitle": "Site details",
+  "fieldbookStartBmLabel": "Start BM",
+  "fieldbookStartElevationHint": "e.g. 100.000",
+  "fieldbookStartElevationLabel": "Start RL ({unit}) *",
+  "@fieldbookStartElevationLabel": {
+    "description": "New level book: start RL input. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookStartElevationRequired": "Enter the start RL",
+  "@fieldbookStartElevationRequired": {
+    "description": "New level book: error under the start RL field when Create is tapped without a valid number."
+  },
+  "fieldbookStartRlLabel": "Start RL",
+  "fieldbookStationHelper": "Leave blank to show the row number ({row})",
+  "@fieldbookStationHelper": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldbookStationHint": "e.g. No.1, BM.1, TP.1",
+  "fieldbookStationLabel": "Station",
+  "fieldbookStatusDraft": "Draft",
+  "fieldbookStatusNeedsCheck": "Needs check",
+  "fieldbookStatusReviewed": "Reviewed",
+  "fieldbookSummaryAllowed": "Allowed {value}",
+  "@fieldbookSummaryAllowed": {
+    "description": "Caption under the misclosure, e.g. 'Allowed ±0.0050'.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookSummaryAllowedUnavailable": "Enter route length",
+  "@fieldbookSummaryAllowedUnavailable": {
+    "description": "Caption under the misclosure when the K·√L tolerance has no route length; keep short."
+  },
+  "fieldbookSummaryArithmetic": "Arith. check",
+  "@fieldbookSummaryArithmetic": {
+    "description": "Editor summary cell label when no closing RL is set: arithmetic check residual (not a misclosure). Keep short."
+  },
+  "fieldbookSummaryDiff": "Diff",
+  "fieldbookSummaryFinal": "Final RL",
+  "fieldbookSummaryMisclosure": "Misclosure",
+  "fieldbookSummaryNoClosing": "No closing RL",
+  "@fieldbookSummaryNoClosing": {
+    "description": "Caption under the arithmetic check cell: the closing misclosure is not available."
+  },
+  "fieldbookSummaryRiseMinusFall": "R − F {value}",
+  "@fieldbookSummaryRiseMinusFall": {
+    "description": "Caption under Diff: ΣRise − ΣFall, must equal Diff (short; ~100 px).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookSummaryStart": "Start RL",
+  "fieldbookSummarySumBs": "ΣBS",
+  "@fieldbookSummarySumBs": {
+    "description": "Editor summary cell label: sum of backsights."
+  },
+  "fieldbookSummarySumFall": "ΣFall {value}",
+  "@fieldbookSummarySumFall": {
+    "description": "Caption under ΣFS for rise-and-fall books.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookSummarySumFs": "ΣFS",
+  "@fieldbookSummarySumFs": {
+    "description": "Editor summary cell label: sum of foresights (turning points and last point)."
+  },
+  "fieldbookSummarySumRise": "ΣRise {value}",
+  "@fieldbookSummarySumRise": {
+    "description": "Caption under ΣBS for rise-and-fall books (3 decimals by caller).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookSurveyorLabel": "Surveyor",
+  "fieldbookSurveyorSubtitle": "Surveyor {name}",
+  "@fieldbookSurveyorSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookTitleHint": "Level book title",
+  "fieldbookTitleLabel": "Level book title",
+  "fieldbookToleranceCheckTitle": "Tolerance check required",
+  "fieldbookToleranceFormula": "Tolerance {formula}",
+  "@fieldbookToleranceFormula": {
+    "description": "Review panel line with the tolerance formula and numbers, e.g. 'Tolerance ±10 mm·√2.40 km = ±15.5 mm'.",
+    "placeholders": {
+      "formula": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldbookUndoAction": "Undo",
+  "@fieldbookUndoAction": {
+    "description": "Snack bar action that restores the deleted row."
+  },
+  "fieldbookWeatherLabel": "Weather",
+  "fieldbookWorkSectionLabel": "Section",
+  "pegTestAdjustInstruction": "Adjust the reticle until the B staff reads {reading} {unit}.",
+  "@pegTestAdjustInstruction": {
+    "description": "Shown when adjustment is required. reading: 3 decimals; unit: m or ft.",
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestAdjustmentRequired": "Adjustment required",
+  "@pegTestAdjustmentRequired": {
+    "description": "Verdict when the collimation error exceeds the tolerance. A warning, never 'Fail'."
+  },
+  "pegTestAngle": "Line of sight angle",
+  "pegTestCollimationError": "Collimation error over A–B",
+  "pegTestCopied": "Result copied",
+  "pegTestCopyResult": "Copy result",
+  "pegTestCorrectReading": "Correct B reading",
+  "@pegTestCorrectReading": {
+    "description": "Expected staff reading on B from setup 2 (a2 − true difference)."
+  },
+  "pegTestDeleteConfirm": "The saved two-peg test will be removed. This cannot be undone.",
+  "pegTestDeleteTitle": "Delete this record?",
+  "pegTestDeleted": "Record deleted",
+  "pegTestDistanceInvalid": "Enter a distance greater than 0.",
+  "pegTestDistanceLabel": "Peg distance A–B ({unit})",
+  "@pegTestDistanceLabel": {
+    "description": "Input label: horizontal distance between the pegs. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestErrorPer100": "Error per 100 {unit}",
+  "@pegTestErrorPer100": {
+    "description": "Result row label. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestHistoryEmptyMessage": "Save a two-peg test result to keep a dated record of the instrument check.",
+  "pegTestHistoryEmptyTitle": "No saved tests yet",
+  "pegTestHistoryTitle": "Saved two-peg tests",
+  "@pegTestHistoryTitle": {
+    "description": "Title of the saved peg test list screen."
+  },
+  "pegTestHistoryTooltip": "Saved tests",
+  "@pegTestHistoryTooltip": {
+    "description": "App bar icon tooltip opening the list of saved peg tests."
+  },
+  "pegTestHowToStep1": "Set pegs A and B on firm ground and set up the level exactly midway between them.",
+  "pegTestHowToStep2": "Read the staff on A, then on B (Setup 1). Equal sight lengths cancel the collimation error.",
+  "pegTestHowToStep3": "Move the level close to A, just behind or beside it, and level it again.",
+  "pegTestHowToStep4": "Read A, then B again (Setup 2) and enter the peg distance.",
+  "pegTestHowToTitle": "How to do the test",
+  "pegTestInclinedDown": "Line of sight points downward",
+  "pegTestInclinedUp": "Line of sight points upward",
+  "pegTestInstrumentLabel": "Instrument",
+  "@pegTestInstrumentLabel": {
+    "description": "Level (instrument) name / serial number of the tested level."
+  },
+  "pegTestNoInstrument": "Instrument not entered",
+  "@pegTestNoInstrument": {
+    "description": "List subtitle when a saved peg test has no instrument."
+  },
+  "pegTestNoteLabel": "Note",
+  "@pegTestNoteLabel": {
+    "description": "Free note saved with a peg test record."
+  },
+  "pegTestObserverLabel": "Observer",
+  "@pegTestObserverLabel": {
+    "description": "Person who carried out the two-peg test (Korean 관측자)."
+  },
+  "pegTestPdfError": "Could not create the PDF: {error}",
+  "@pegTestPdfError": {
+    "description": "Snackbar when the peg test PDF fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestReadingALabel": "Staff on A ({unit})",
+  "@pegTestReadingALabel": {
+    "description": "Input label: staff reading on peg A. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestReadingBLabel": "Staff on B ({unit})",
+  "@pegTestReadingBLabel": {
+    "description": "Input label: staff reading on peg B. unit: m or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestReadingsTitle": "Readings",
+  "@pegTestReadingsTitle": {
+    "description": "Section title for the setup 1/2 staff readings."
+  },
+  "pegTestRecordDetailsHint": "Instrument, observer and note for the saved record",
+  "@pegTestRecordDetailsHint": {
+    "description": "Subtitle of the collapsed record details section when nothing is filled in."
+  },
+  "pegTestRecordDetailsTitle": "Record details (optional)",
+  "@pegTestRecordDetailsTitle": {
+    "description": "Collapsed section on the peg test screen with instrument, observer and note for a saved record."
+  },
+  "pegTestRecordSaved": "Record saved",
+  "pegTestRecordTitle": "Two-peg test record",
+  "@pegTestRecordTitle": {
+    "description": "Saved record detail screen title and PDF document title."
+  },
+  "pegTestResultEmpty": "Enter all four readings and the peg distance to see the result.",
+  "pegTestResultTitle": "Result",
+  "pegTestSaveRecord": "Save record",
+  "@pegTestSaveRecord": {
+    "description": "Button: save the current result as a peg test record."
+  },
+  "pegTestSetup1Title": "Setup 1 · midway between A and B",
+  "@pegTestSetup1Title": {
+    "description": "Input group: level set up exactly midway between pegs A and B."
+  },
+  "pegTestSetup2Title": "Setup 2 · close to A",
+  "@pegTestSetup2Title": {
+    "description": "Input group: level moved close to peg A."
+  },
+  "pegTestSharePdfTooltip": "Share PDF",
+  "pegTestSubtitle": "Level collimation check",
+  "@pegTestSubtitle": {
+    "description": "Settings tile subtitle / screen subtitle."
+  },
+  "pegTestSummaryLine": "{label}: {value}",
+  "@pegTestSummaryLine": {
+    "description": "One 'label: value' line of the copied summary.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestSummaryResult": "Result",
+  "pegTestSummarySetup1": "Setup 1 (midway): A {a}, B {b}",
+  "@pegTestSummarySetup1": {
+    "description": "Copied text line; a/b are readings with unit.",
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestSummarySetup2": "Setup 2 (near A): A {a}, B {b}",
+  "@pegTestSummarySetup2": {
+    "description": "Copied text line; a/b are readings with unit.",
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestTitle": "Two-peg test",
+  "@pegTestTitle": {
+    "description": "Screen and settings tile title for the level collimation check (Korean 2점법 시준 검사)."
+  },
+  "pegTestToleranceDialogTitle": "Two-peg tolerance",
+  "pegTestToleranceEditTooltip": "Edit tolerance",
+  "pegTestToleranceFieldLabel": "Allowed error over A–B ({unit})",
+  "@pegTestToleranceFieldLabel": {
+    "description": "Tolerance dialog input label. unit: mm or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestToleranceLabel": "Tolerance",
+  "@pegTestToleranceLabel": {
+    "description": "Allowed collimation error over the peg distance."
+  },
+  "pegTestToleranceValue": "±{value} {unit} over A–B",
+  "@pegTestToleranceValue": {
+    "description": "Tolerance row value. unit: mm (metres) or ft (feet).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "pegTestTrueDifference": "True difference (A − B)",
+  "proActiveSubtitle": "Create submission documents without ads.",
+  "proActiveTitle": "Pro activated",
+  "proBuyButton": "Buy Lv Book Pro",
+  "@proBuyButton": {
+    "description": "One-time purchase button."
+  },
+  "proFeatureBenchmarkPhotoLocation": "TBM/BM photo & location",
+  "@proFeatureBenchmarkPhotoLocation": {
+    "description": "Short feature pill."
+  },
+  "proFeatureBulkExport": "Bulk export",
+  "@proFeatureBulkExport": {
+    "description": "Short feature pill."
+  },
+  "proFeatureNoAds": "No ads",
+  "@proFeatureNoAds": {
+    "description": "Short feature pill."
+  },
+  "proFeatureProfilePdf": "Profile PDF",
+  "@proFeatureProfilePdf": {
+    "description": "Short feature pill: longitudinal profile PDF export."
+  },
+  "proFeatureSummaryReport": "Summary report",
+  "@proFeatureSummaryReport": {
+    "description": "Short feature pill."
+  },
+  "proFileNameSiteDateTitle": "Site_Date_Level book",
+  "proFileNameSiteSectionDateTitle": "Site_Section_Date_Level book",
+  "proFileNameTitleOnly": "Level book name",
+  "proInspectionWatermarkDefault": "Inspection",
+  "@proInspectionWatermarkDefault": {
+    "description": "Default watermark text of the built-in Inspection preset (new installs only)."
+  },
+  "proPdfAuthorHint": "e.g. Alex Kim",
+  "proPdfAuthorLabel": "Author",
+  "proPdfCompanyHint": "e.g. Acme Surveying Co.",
+  "proPdfCompanyLabel": "Company name",
+  "proPdfExportHistory": "Export history",
+  "@proPdfExportHistory": {
+    "description": "Button and dialog title."
+  },
+  "proPdfExportHistoryClearAll": "Clear all",
+  "proPdfExportHistoryEmpty": "No export history.",
+  "proPdfFileNamePreviewLabel": "File name preview",
+  "proPdfFileNameRuleLabel": "File name rule",
+  "proPdfFooterNoteHint": "e.g. Confirmed by site agent",
+  "proPdfFooterNoteLabel": "Footer note",
+  "proPdfLoadError": "Couldn't load settings: {error}",
+  "@proPdfLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "proPdfPresetAdd": "Add preset",
+  "@proPdfPresetAdd": {
+    "description": "Tooltip and dialog title."
+  },
+  "proPdfPresetDeleteTooltip": "Delete preset",
+  "proPdfPresetDeletedMessage": "Preset deleted",
+  "proPdfPresetLabel": "Document preset",
+  "proPdfPresetNameLabel": "Preset name",
+  "proPdfPresetNewName": "New preset",
+  "proPdfPresetRename": "Rename preset",
+  "@proPdfPresetRename": {
+    "description": "Tooltip and dialog title."
+  },
+  "proPdfPreviewSampleSite": "Riverside site",
+  "@proPdfPreviewSampleSite": {
+    "description": "Sample project name in the file name preview."
+  },
+  "proPdfPreviewSampleTitle": "Section A level book",
+  "@proPdfPreviewSampleTitle": {
+    "description": "Sample level book title in the file name preview."
+  },
+  "proPdfSavedMessage": "Pro PDF settings saved",
+  "proPdfSettingsTitle": "Pro PDF settings",
+  "proPdfShowJudgementSubtitle": "Include Within tolerance / Check required in PDF and CSV.",
+  "proPdfShowJudgementTitle": "Show arithmetic check result",
+  "proPdfSignatureDescription": "Register a handwritten signature for the PDF 'Prepared by' box.",
+  "proPdfSignatureDisplayError": "Can't display the signature",
+  "proPdfSignatureEmpty": "No signature registered",
+  "proPdfSignatureLinesSubtitle": "Adds Prepared / Checked / Approved boxes at the bottom of the submission PDF.",
+  "proPdfSignatureLinesTitle": "Show sign-off boxes",
+  "proPdfSignatureRedo": "Sign again",
+  "proPdfSignatureRegister": "Add signature",
+  "proPdfSignatureTitle": "Author signature",
+  "proPdfTemplateLabel": "Document template",
+  "proPdfWatermarkHint": "e.g. Inspection",
+  "proPdfWatermarkLabel": "Watermark",
+  "proPitchSubtitle": "Unlock Pro field features with a one-time purchase.",
+  "@proPitchSubtitle": {
+    "description": "Pro is a one-time purchase; never say subscription."
+  },
+  "proPriceOneTimePurchase": "{price} · one-time purchase",
+  "@proPriceOneTimePurchase": {
+    "description": "Store-formatted price (already localized by the store) + one-time purchase.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "proSignatureClear": "Clear",
+  "proSignatureDialogHint": "Sign in the box below with your finger or a stylus.",
+  "proSignatureDialogTitle": "Draw signature",
+  "proSignatureEmptyError": "Please draw your signature",
+  "proSignatureSaveError": "Couldn't save the signature",
+  "proTemplateBasic": "Standard level book",
+  "@proTemplateBasic": {
+    "description": "PDF document template / default preset name."
+  },
+  "proTemplateInspection": "Inspection",
+  "@proTemplateInspection": {
+    "description": "PDF document template / default preset name."
+  },
+  "proTemplateSubmission": "Submission",
+  "@proTemplateSubmission": {
+    "description": "PDF document template / default preset name."
+  },
+  "projectBackupLastSharedTitle": "{days, plural, =1{Last backup shared 1 day ago} other{Last backup shared {days} days ago}}",
+  "@projectBackupLastSharedTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "projectBackupLaterButton": "Later",
+  "projectBackupNeverSharedTitle": "You haven't shared a backup yet",
+  "projectBackupReminderMessage": "If you lose your phone or delete the app, your site records are lost. Keep the backup file in email or a cloud drive.",
+  "projectBackupShareButton": "Share backup",
+  "projectBackupShareError": "Couldn't share the backup: {error}",
+  "@projectBackupShareError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projectBackupSharedMessage": "{count, plural, =1{Shared the backup of 1 project.} other{Shared backups of {count} projects.}}",
+  "@projectBackupSharedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectCardStats": "{books, plural, =1{1 level book} other{{books} level books}}",
+  "@projectCardStats": {
+    "placeholders": {
+      "books": {
+        "type": "int"
+      }
+    }
+  },
+  "projectCardStatsOpen": "{books, plural, =1{1 level book} other{{books} level books}} · {open} to review",
+  "@projectCardStatsOpen": {
+    "placeholders": {
+      "books": {
+        "type": "int"
+      },
+      "open": {
+        "type": "int"
+      }
+    }
+  },
+  "projectCardUpdated": "Updated · {date}",
+  "@projectCardUpdated": {
+    "description": "date is yyyy-MM-dd.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projectDeleteConfirm": "Delete project \"{name}\"?\nAll of its level books and BMs will also be deleted.",
+  "@projectDeleteConfirm": {
+    "description": "Cascade delete warning (design rule: keep exact Korean).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projectDeleteDialogTitle": "Delete project",
+  "projectDescriptionLabel": "Description (optional)",
+  "projectDetailTabBenchmarks": "Benchmarks",
+  "@projectDetailTabBenchmarks": {
+    "description": "Project detail tab for BM/TBM management (Korean BM 관리)."
+  },
+  "projectDetailTabLevelBooks": "Level books",
+  "@projectDetailTabLevelBooks": {
+    "description": "Project detail tab listing level books (Korean 야장)."
+  },
+  "projectEditDialogTitle": "Edit project",
+  "projectEmptyMessage": "Create a site (project) to record BMs and level books.\nTry the sample project to see automatic calculation and the closure check first.",
+  "projectEmptyNewButton": "Create project",
+  "projectEmptySampleButton": "Try sample project",
+  "projectEmptyTitle": "Add your first site",
+  "projectListQuickMemoTooltip": "Quick memo",
+  "projectListSettingsTooltip": "Settings",
+  "projectNewDialogTitle": "New project",
+  "projectProActiveMessage": "Profile PDF, TBM/BM photos & coordinates, bulk export and ad removal are available.",
+  "projectProActiveTitle": "Pro active",
+  "projectProGetButton": "Get Pro",
+  "@projectProGetButton": {
+    "description": "Home Pro panel button that opens settings (one-time purchase)."
+  },
+  "projectProPromoMessage": "Unlock profile PDF, TBM/BM photos & coordinates, bulk export, no ads.",
+  "projectRecentWorkSubtitle": "Recent · {project} · {date}",
+  "@projectRecentWorkSubtitle": {
+    "description": "date is yyyy-MM-dd.",
+    "placeholders": {
+      "project": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSampleBenchmarkDescription": "Sample benchmark",
+  "projectSampleBenchmarkLocation": "Curb stone in front of the site office",
+  "projectSampleClosingStation": "{bm} (close)",
+  "@projectSampleClosingStation": {
+    "description": "Station name of the closing shot back on the BM.",
+    "placeholders": {
+      "bm": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSampleCreateError": "Couldn't create the sample project. Please try again.",
+  "projectSampleCreatedMessage": "Sample project created. Open the level book to see the automatic calculation.",
+  "projectSampleDescription": "Sample for trying automatic calculation and the closure check. Delete it if you don't need it.",
+  "projectSampleInstrument": "Automatic level",
+  "projectSampleLevelBookTitle": "Sample level book (BM-1 loop)",
+  "projectSampleMemo": "Sample data. Change a value and HI/RL are recalculated automatically.",
+  "projectSampleName": "Sample site (deletable)",
+  "@projectSampleName": {
+    "description": "Name of the generated sample project (stored as data)."
+  },
+  "projectSampleSection": "Sample section",
+  "projectSampleSurveyor": "J. Smith",
+  "@projectSampleSurveyor": {
+    "description": "Fictional surveyor name for the sample level book."
+  },
+  "projectSampleWeather": "Clear",
+  "projectSiteNameLabel": "Site name *",
+  "@projectSiteNameLabel": {
+    "description": "Required project (site) name field."
+  },
+  "projectSitesHeader": "Sites",
+  "@projectSitesHeader": {
+    "description": "Section header above the project cards."
+  },
+  "projectSummaryLoading": "Organize level books and BMs by site.",
+  "projectSummaryStatsAllReviewed": "{books, plural, =1{1 level book} other{{books} level books}} · All reviewed",
+  "@projectSummaryStatsAllReviewed": {
+    "placeholders": {
+      "books": {
+        "type": "int"
+      }
+    }
+  },
+  "projectSummaryStatsOpen": "{books, plural, =1{1 level book} other{{books} level books}} · {open} to review",
+  "@projectSummaryStatsOpen": {
+    "description": "Home summary when some level books need checking.",
+    "placeholders": {
+      "books": {
+        "type": "int"
+      },
+      "open": {
+        "type": "int"
+      }
+    }
+  },
+  "projectSummaryTitle": "{count, plural, =1{Managing 1 site} other{Managing {count} sites}}",
+  "@projectSummaryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseCanceledMessage": "Payment canceled.",
+  "purchaseFailedMessage": "Payment didn't go through.",
+  "purchaseNothingToRestore": "No purchases to restore.",
+  "purchasePendingMessage": "Processing your payment.",
+  "purchaseProActivatedMessage": "Lv Book Pro is now active.",
+  "purchaseProductLoadError": "Couldn't load product info: {error}",
+  "@purchaseProductLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseProductNotFound": "Couldn't find the {productId} product in Play Console.",
+  "@purchaseProductNotFound": {
+    "placeholders": {
+      "productId": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseProductNotReady": "Couldn't load Pro info. Check your connection and try again.",
+  "purchaseRestoreError": "Couldn't restore purchase: {error}",
+  "@purchaseRestoreError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseStartError": "Couldn't start the purchase: {error}",
+  "@purchaseStartError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseStartFailed": "Couldn't start the purchase.",
+  "purchaseStoreInitError": "Couldn't initialize store purchases: {error}",
+  "@purchaseStoreInitError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseStoreUnavailable": "Store purchases are unavailable.",
+  "purchaseStoreUnsupportedPlatform": "Store purchases aren't available on this platform.",
+  "purchaseUpdateError": "Couldn't process the purchase update: {error}",
+  "@purchaseUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMemoAudioMissing": "Audio file not found.",
+  "quickMemoComposerTitle": "Quick field memo",
+  "quickMemoDeleteConfirm": "Delete this memo?",
+  "quickMemoDeleteRecordingTooltip": "Delete recording",
+  "quickMemoDeleteTitle": "Delete memo",
+  "quickMemoEmptyMessage": "Use the bolt button at the bottom left to leave a text or voice memo from any screen.",
+  "quickMemoEmptyTitle": "No memos yet",
+  "quickMemoMicPermissionRequired": "Microphone permission is required.",
+  "quickMemoRecordHint": "Tap the mic to record a voice memo",
+  "quickMemoRecorded": "Voice recorded · tap the mic to re-record",
+  "quickMemoRecording": "Recording · {time}",
+  "@quickMemoRecording": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMemoSaveError": "Couldn't save: {error}",
+  "@quickMemoSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMemoSavedMessage": "Memo saved.",
+  "quickMemoTextHint": "Type a memo (optional)",
+  "quickMemoTitle": "Quick memo",
+  "settingsAdPrivacySubtitle": "Review or change your consent choices for ads and usage statistics.",
+  "@settingsAdPrivacySubtitle": {
+    "description": "Subtitle of the ad privacy settings entry: the UMP choices cover ads and, in the EEA / UK / CH, usage statistics (Google Analytics)."
+  },
+  "settingsAdPrivacyTitle": "Ad privacy settings",
+  "@settingsAdPrivacyTitle": {
+    "description": "Settings entry that opens Google's ad consent (privacy options) form; shown only where consent is required (EEA, UK, Switzerland)."
+  },
+  "settingsAdsRemovedActiveSubtitle": "Your purchase is applied, so no ads are shown.",
+  "settingsAdsRemovedChecking": "Checking ad removal status",
+  "settingsAdsRemovedCheckingSubtitle": "Checking the store and local entitlement.",
+  "settingsAdsRemovedInactiveSubtitle": "Remove all ads with a one-time purchase from the store.",
+  "@settingsAdsRemovedInactiveSubtitle": {
+    "description": "Pro is a one-time purchase; never say subscription."
+  },
+  "settingsAdsRemovedLoadError": "Couldn't load ad removal status",
+  "settingsCheckSection": "Leveling check",
+  "@settingsCheckSection": {
+    "description": "Settings section header."
+  },
+  "settingsDocumentSection": "Documents",
+  "settingsFeedbackSection": "Feedback",
+  "@settingsFeedbackSection": {
+    "description": "Settings section header for the store review link."
+  },
+  "settingsPdfSettingsSubtitle": "Set company name, template, watermark and signature.",
+  "settingsPdfSettingsTitle": "Submission PDF settings",
+  "settingsPrivacySection": "Privacy",
+  "@settingsPrivacySection": {
+    "description": "Settings section header for the usage statistics switch."
+  },
+  "settingsPurchaseStatusSection": "Purchase status",
+  "settingsRateAppSubtitle": "Open the Google Play listing to leave a review.",
+  "@settingsRateAppSubtitle": {
+    "description": "Subtitle of the rate-app tile."
+  },
+  "settingsRateAppTitle": "Rate Lv Book",
+  "@settingsRateAppTitle": {
+    "description": "Settings tile that opens the Play Store listing (passive, no prompt)."
+  },
+  "settingsRemoveAdsTitle": "Remove ads",
+  "settingsRestorePurchasePendingSubtitle": "Checking your purchase history with the store.",
+  "settingsRestorePurchaseSubtitle": "Restore the Pro purchase you already made.",
+  "settingsRestorePurchaseTitle": "Restore purchase",
+  "settingsTitle": "Settings",
+  "settingsToleranceCoefficientLabel": "c ({unit})",
+  "@settingsToleranceCoefficientLabel": {
+    "description": "Input label, c·√n rule. unit: mm or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceDistanceHelper": "Allowed = K × √L {unit}, L = route length in {routeUnit}, entered per level book in Review.",
+  "@settingsToleranceDistanceHelper": {
+    "description": "Helper for the K·√L rule.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "routeUnit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceDistanceLabel": "K ({unit}·√{routeUnit})",
+  "@settingsToleranceDistanceLabel": {
+    "description": "Input label, K·√L rule.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "routeUnit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceDistancePresets": "Common K values",
+  "@settingsToleranceDistancePresets": {
+    "description": "Caption above the K preset chips (m: survey orders 2.5–20 mm·√km; ft: typical US values)."
+  },
+  "settingsToleranceDistanceSummary": "{value} {unit} × √L (L = route length, {routeUnit})",
+  "@settingsToleranceDistanceSummary": {
+    "description": "Tile subtitle for the K·√L rule. unit: mm or ft; routeUnit: km or mi.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "routeUnit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceFixedHelper": "Allowed |misclosure| for every level book.",
+  "@settingsToleranceFixedHelper": {
+    "description": "Helper for the fixed rule."
+  },
+  "settingsToleranceFixedLabel": "Allowance ({unit})",
+  "@settingsToleranceFixedLabel": {
+    "description": "Input label, fixed rule. unit: mm or ft.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceFixedSummary": "Fixed ±{value} {unit}",
+  "@settingsToleranceFixedSummary": {
+    "description": "Tile subtitle for the fixed rule. unit: mm (metres) or ft (feet).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceInvalid": "Enter {min}–{max} {unit}.",
+  "@settingsToleranceInvalid": {
+    "description": "Validation error.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceModeDistance": "K·√L",
+  "@settingsToleranceModeDistance": {
+    "description": "Segment: K times square root of the route length."
+  },
+  "settingsToleranceModeFixed": "Fixed",
+  "@settingsToleranceModeFixed": {
+    "description": "Segment: fixed allowance."
+  },
+  "settingsToleranceModeSqrt": "c·√n",
+  "@settingsToleranceModeSqrt": {
+    "description": "Segment: c times square root of setups."
+  },
+  "settingsToleranceNote": "Exceeding it is a warning; export is still allowed.",
+  "@settingsToleranceNote": {
+    "description": "Dialog note."
+  },
+  "settingsToleranceSqrtHelper": "Allowed = c × √n {unit}, n = instrument setups (BS rows).",
+  "@settingsToleranceSqrtHelper": {
+    "description": "Helper for the c·√n rule.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceSqrtSummary": "{value} {unit} × √n (n = setups)",
+  "@settingsToleranceSqrtSummary": {
+    "description": "Tile subtitle for the c·√n rule.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsToleranceTitle": "Misclosure tolerance",
+  "@settingsToleranceTitle": {
+    "description": "Settings tile and dialog title."
+  },
+  "settingsToolsSection": "Tools",
+  "@settingsToolsSection": {
+    "description": "Settings section header for field tools (e.g. the two-peg test)."
+  },
+  "settingsUnitFeet": "Feet (ft)",
+  "@settingsUnitFeet": {
+    "description": "Length unit option."
+  },
+  "settingsUnitMetres": "Metres (m)",
+  "@settingsUnitMetres": {
+    "description": "Length unit option."
+  },
+  "settingsUnitNote": "Only labels change; existing numbers are not converted.",
+  "@settingsUnitNote": {
+    "description": "One-line note under the unit choice."
+  },
+  "settingsUnitTitle": "Units",
+  "@settingsUnitTitle": {
+    "description": "Settings tile/dialog title: length unit of readings."
+  },
+  "settingsUsageStatsSubtitle": "Sends anonymous usage statistics to help improve the app. Your survey data is never sent.",
+  "@settingsUsageStatsSubtitle": {
+    "description": "Subtitle of the usage statistics switch; must say that entered survey data is not sent."
+  },
+  "settingsUsageStatsTitle": "Share usage statistics",
+  "@settingsUsageStatsTitle": {
+    "description": "Switch that turns anonymous Google Analytics usage statistics on or off (default on)."
+  }
+}
