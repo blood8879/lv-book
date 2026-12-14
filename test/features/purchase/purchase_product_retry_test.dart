@@ -173,6 +173,101 @@ void main() {
     });
 
     group('2.6.5 product_not_ready split', () {
+      test('L1 the real plugin reports a failed country lookup as "": '
+          'timeout, not product_not_found', () async {
+        store.productMissing = true;
+        country.code = '';
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+        expect(
+          controller.productUnavailableReason,
+          ProductUnavailableReason.timeout,
+        );
+        await controller.buyPro();
+        expect(
+          analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+          {AnalyticsParams.reason: AnalyticsValues.timeout},
+        );
+        controller.dispose();
+      });
+
+      test('M1 country is sent only with product_not_found and only as a '
+          'two-letter code', () {
+        expect(
+          sanitizeAnalyticsParams({
+            AnalyticsParams.reason: AnalyticsValues.productNotFound,
+            AnalyticsParams.country: 'KR',
+          }),
+          {
+            AnalyticsParams.reason: AnalyticsValues.productNotFound,
+            AnalyticsParams.country: 'KR',
+          },
+        );
+        for (final bad in ['', 'kr', 'KOR', 'K1', 'Seoul']) {
+          expect(
+            sanitizeAnalyticsParams({AnalyticsParams.country: bad}),
+            isEmpty,
+            reason: bad,
+          );
+        }
+        expect(
+          sanitizeAnalyticsParams({AnalyticsParams.reason: 'KR'}),
+          isEmpty,
+          reason: 'a country code is allowed only under `country`',
+        );
+      });
+
+      test('M1 a lower-case country from Play is normalised', () async {
+        store.productMissing = true;
+        country.code = 'in';
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+        await controller.buyPro();
+        expect(
+          analytics
+              .named(AnalyticsEvents.proPurchaseFailed)
+              .single
+              .params[AnalyticsParams.country],
+          'IN',
+        );
+        controller.dispose();
+      });
+
+      test('L2 Restore while the store does not answer shows the connection '
+          'notice', () async {
+        store.hangAvailability = true;
+        final controller = build(
+          retryDelays: const [],
+          queryTimeout: const Duration(milliseconds: 20),
+        );
+        await controller.initialize();
+        expect(
+          controller.productUnavailableReason,
+          ProductUnavailableReason.timeout,
+        );
+
+        await controller.restorePurchases();
+
+        expect(controller.notice?.code, PurchaseNoticeCode.productNotReady);
+        expect(analytics.named(AnalyticsEvents.proRestore).single.params, {
+          AnalyticsParams.result: AnalyticsValues.unavailable,
+        });
+        controller.dispose();
+      });
+
+      test('L3 a purchase stream that cannot be subscribed still has a '
+          'reason (store_unavailable)', () async {
+        store.throwOnListen = true;
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+        expect(controller.productLoadFailed, isTrue);
+        expect(
+          controller.productUnavailableReason,
+          ProductUnavailableReason.storeUnavailable,
+        );
+        controller.dispose();
+      });
+
       test('an empty answer while Play is unreachable is a timeout, not a '
           'region', () async {
         store.productMissing = true;
@@ -231,37 +326,37 @@ void main() {
         },
       );
 
-      test(
-        'no Pro in the Play country: product_not_found + region notice',
-        () async {
-          store.productMissing = true;
-          final controller = build(retryDelays: const []);
-          await controller.initialize();
-          expect(
-            controller.notice?.code,
-            PurchaseNoticeCode.productUnavailableInRegion,
-            reason: 'no developer-facing "Play Console" text for users',
-          );
-          expect(
-            controller.productUnavailableReason,
-            ProductUnavailableReason.productNotFound,
-          );
+      test('no Pro in the Play country: product_not_found + country, but the '
+          'connection notice (M1)', () async {
+        store.productMissing = true;
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+        expect(
+          controller.notice?.code,
+          PurchaseNoticeCode.productNotReady,
+          reason:
+              'no developer-facing "Play Console" text, and no region '
+              'claim while the query response code is unknown',
+        );
+        expect(
+          controller.productUnavailableReason,
+          ProductUnavailableReason.productNotFound,
+        );
 
-          await controller.buyPro();
+        await controller.buyPro();
 
-          expect(store.buyCalls, 0);
-          expect(analytics.named(AnalyticsEvents.proPurchaseStart), isEmpty);
-          expect(
-            analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
-            {AnalyticsParams.reason: AnalyticsValues.productNotFound},
-          );
-          expect(
-            controller.notice?.code,
-            PurchaseNoticeCode.productUnavailableInRegion,
-          );
-          controller.dispose();
-        },
-      );
+        expect(store.buyCalls, 0);
+        expect(analytics.named(AnalyticsEvents.proPurchaseStart), isEmpty);
+        expect(
+          analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+          {
+            AnalyticsParams.reason: AnalyticsValues.productNotFound,
+            AnalyticsParams.country: 'KR',
+          },
+        );
+        expect(controller.notice?.code, PurchaseNoticeCode.productNotReady);
+        controller.dispose();
+      });
 
       test(
         'a store that does not answer: timeout + connection notice',
@@ -1239,7 +1334,7 @@ void main() {
       find.text(
         "Google Play purchases aren't available on this device. Check that "
         "you're signed in to the Play Store with a Google account and that "
-        'the Play Store is up to date.',
+        'the Play Store is up to date, then reopen the app.',
       ),
       findsWidgets,
     );
@@ -1259,57 +1354,74 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('Settings: region hint (ko) and Buy disabled during the retry '
-      'cooldown', (tester) async {
+  testWidgets('L2 dispose cancels the Buy retry cooldown timer', (
+    tester,
+  ) async {
+    // testWidgets fails the test if a Timer is still pending at the end.
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    store.productMissing = true;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          adsRemovedProvider.overrideWith((ref) async => false),
-          purchaseControllerProvider.overrideWith((ref) {
-            final controller = build(
-              retryDelays: const [],
-              buyRetryCooldown: const Duration(seconds: 3),
-            );
-            controller.initialize();
-            return controller;
-          }),
-        ],
-        child: MaterialApp(
-          locale: const Locale('ko'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const SettingsScreen(),
-        ),
-      ),
+    store.available = false;
+    final controller = build(
+      retryDelays: const [],
+      buyRetryCooldown: const Duration(minutes: 5),
     );
-    await tester.pumpAndSettle();
-
-    final hint = find.byKey(const Key('pro-product-load-hint'));
-    expect(hint, findsOneWidget);
-    expect(
-      tester.widget<Text>(hint).data,
-      l10nKo.purchaseProductUnavailableInRegionMessage,
-    );
-    final buy = find.widgetWithText(FilledButton, l10nKo.proBuyButton);
-    expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
-
-    await tester.tap(buy);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(
-      tester.widget<FilledButton>(buy).onPressed,
-      isNull,
-      reason: 'disabled right after a tap that found no product',
-    );
-    expect(analytics.named(AnalyticsEvents.proPurchaseFailed), hasLength(1));
-
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
+    await controller.initialize();
+    await controller.buyPro();
+    expect(controller.buyRetryCoolingDown, isTrue);
+    controller.dispose();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets(
+    'Settings: connection hint for product_not_found (ko) and Buy disabled during the retry '
+    'cooldown',
+    (tester) async {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      store.productMissing = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            adsRemovedProvider.overrideWith((ref) async => false),
+            purchaseControllerProvider.overrideWith((ref) {
+              final controller = build(
+                retryDelays: const [],
+                buyRetryCooldown: const Duration(seconds: 3),
+              );
+              controller.initialize();
+              return controller;
+            }),
+          ],
+          child: MaterialApp(
+            locale: const Locale('ko'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SettingsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final hint = find.byKey(const Key('pro-product-load-hint'));
+      expect(hint, findsOneWidget);
+      expect(tester.widget<Text>(hint).data, l10nKo.purchaseProductNotReady);
+      final buy = find.widgetWithText(FilledButton, l10nKo.proBuyButton);
+      expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
+
+      await tester.tap(buy);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<FilledButton>(buy).onPressed,
+        isNull,
+        reason: 'disabled right after a tap that found no product',
+      );
+      expect(analytics.named(AnalyticsEvents.proPurchaseFailed), hasLength(1));
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 }
 
 PurchaseDetails _pro(
@@ -1368,11 +1480,21 @@ class _FakeStore implements InAppPurchase {
   void emit(List<PurchaseDetails> purchases) => _controller.add(purchases);
 
   @override
-  Stream<List<PurchaseDetails>> get purchaseStream => _controller.stream;
+  Stream<List<PurchaseDetails>> get purchaseStream {
+    if (throwOnListen) throw StateError('no billing service');
+    return _controller.stream;
+  }
+
+  /// The purchase stream cannot even be subscribed.
+  bool throwOnListen = false;
+
+  /// isAvailable() never answers (bounded by the controller's timeout).
+  bool hangAvailability = false;
 
   @override
   Future<bool> isAvailable() async {
     availabilityChecks++;
+    if (hangAvailability) await Completer<void>().future;
     return available;
   }
 
@@ -1391,7 +1513,7 @@ class _FakeStore implements InAppPurchase {
         error: IAPError(
           source: 'test',
           code: 'service_unavailable',
-          message: 'offline',
+          message: 'platform_exception',
         ),
       );
     }

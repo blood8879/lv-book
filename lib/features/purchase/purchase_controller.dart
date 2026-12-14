@@ -38,10 +38,6 @@ enum PurchaseNoticeCode {
   /// Google Play billing cannot be used on this device / account (no Google
   /// account, Play Store missing or out of date, billing not supported).
   billingUnavailable,
-
-  /// Play answered but does not offer Pro to this account (its Play country
-  /// is not in the product's availability list).
-  productUnavailableInRegion,
 }
 
 /// Why the Pro product is missing after the last load. Also the
@@ -69,10 +65,14 @@ enum ProductUnavailableReason {
   };
 
   /// What the user is told (tap notice and the hint under the Buy button).
+  /// product_not_found gets the connection notice, not a "not sold in your
+  /// country" one: the Android plugin hides the product query's response
+  /// code, so a transient query failure in a country where Pro is sold
+  /// cannot be ruled out (PR #7 cross-check M1). The analytics reason (with
+  /// `country`) still records it.
   PurchaseNoticeCode get noticeCode => switch (this) {
     storeUnavailable => PurchaseNoticeCode.billingUnavailable,
-    productNotFound => PurchaseNoticeCode.productUnavailableInRegion,
-    timeout => PurchaseNoticeCode.productNotReady,
+    productNotFound || timeout => PurchaseNoticeCode.productNotReady,
   };
 }
 
@@ -120,8 +120,6 @@ class PurchaseNotice {
       PurchaseNoticeCode.canceled => l10n.purchaseCanceledMessage,
       PurchaseNoticeCode.billingUnavailable =>
         l10n.purchaseBillingUnavailableMessage,
-      PurchaseNoticeCode.productUnavailableInRegion =>
-        l10n.purchaseProductUnavailableInRegionMessage,
     };
   }
 
@@ -278,6 +276,10 @@ class PurchaseController extends ChangeNotifier {
   OwnedPurchasesSource? _ownedPurchasesSource;
   PlayCountrySource? _playCountrySource;
 
+  /// Play billing country from the last successful country lookup
+  /// (`country` of `pro_purchase_failed{product_not_found}`).
+  String? _playCountry;
+
   /// Bumped whenever the purchase stream grants Pro, so an owned-purchases
   /// snapshot taken before that grant never revokes it.
   int _grantEpoch = 0;
@@ -340,8 +342,11 @@ class PurchaseController extends ChangeNotifier {
   bool get productLoadFailed => !_loading && _productLoadFailed;
 
   /// Why the product is missing while [productLoadFailed]; null otherwise.
-  ProductUnavailableReason? get productUnavailableReason =>
-      productLoadFailed ? _productUnavailableReason : null;
+  /// Without a load (the purchase stream could not even be subscribed) the
+  /// reason falls back to storeUnavailable, as on a Buy tap.
+  ProductUnavailableReason? get productUnavailableReason => productLoadFailed
+      ? (_productUnavailableReason ?? ProductUnavailableReason.storeUnavailable)
+      : null;
 
   /// Buy was just tapped and the product still could not be loaded: Buy is
   /// disabled for [buyRetryCooldown].
@@ -446,9 +451,7 @@ class PurchaseController extends ChangeNotifier {
         } else if (response.productDetails.isEmpty) {
           if (await _playAnswered()) {
             reason = ProductUnavailableReason.productNotFound;
-            failure = const PurchaseNotice(
-              PurchaseNoticeCode.productUnavailableInRegion,
-            );
+            failure = const PurchaseNotice(PurchaseNoticeCode.productNotReady);
           } else {
             reason = ProductUnavailableReason.timeout;
             failure = const PurchaseNotice(PurchaseNoticeCode.productNotReady);
@@ -480,14 +483,17 @@ class PurchaseController extends ChangeNotifier {
   }
 
   /// Whether Play answered for this account (its billing country could be
-  /// read). Never throws; a failure or timeout counts as no answer.
+  /// read; kept in [_playCountry] for the product_not_found log). Never
+  /// throws; a failure, timeout or empty country counts as no answer.
   Future<bool> _playAnswered() async {
     try {
       final source = _playCountrySource ??= AndroidPlayCountrySource(
         _inAppPurchase,
       );
       final country = await _bounded(source.countryCode());
-      return country != null && country.isNotEmpty;
+      if (country == null || country.isEmpty) return false;
+      _playCountry = country.toUpperCase();
+      return true;
     } catch (_) {
       return false;
     }
@@ -668,7 +674,14 @@ class PurchaseController extends ChangeNotifier {
       // Once per reason per app run: repeated taps on a device that cannot
       // buy are one finding, not one failure per tap.
       if (_loggedUnavailableReasons.add(reason)) {
-        _logPurchaseFailed(reason.analyticsReason);
+        // product_not_found carries Play's billing country, so a "not found"
+        // in a country where Pro is sold stands out in GA4 (cross-check M1).
+        _logPurchaseFailed(
+          reason.analyticsReason,
+          country: reason == ProductUnavailableReason.productNotFound
+              ? _playCountry
+              : null,
+        );
       }
       _startBuyRetryCooldown();
       _setMessage(PurchaseNotice(reason.noticeCode));
@@ -961,10 +974,11 @@ class PurchaseController extends ChangeNotifier {
     {AnalyticsParams.result: result},
   );
 
-  void _logPurchaseFailed(String reason) => analytics.logEvent(
-    AnalyticsEvents.proPurchaseFailed,
-    {AnalyticsParams.reason: reason},
-  );
+  void _logPurchaseFailed(String reason, {String? country}) =>
+      analytics.logEvent(AnalyticsEvents.proPurchaseFailed, {
+        AnalyticsParams.reason: reason,
+        if (country != null) AnalyticsParams.country: country,
+      });
 
   Future<bool> _alreadyPro() async {
     try {
