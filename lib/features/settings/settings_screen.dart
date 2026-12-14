@@ -259,6 +259,7 @@ class _ProPurchasePanel extends StatelessWidget {
     final isBusy =
         purchaseController.loading || purchaseController.purchasePending;
     final price = purchaseController.proProduct?.price;
+    final unavailable = purchaseController.productUnavailableReason;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -347,7 +348,11 @@ class _ProPurchasePanel extends StatelessWidget {
                   foregroundColor: const Color(0xFF101010),
                   minimumSize: const Size(0, 48),
                 ),
-                onPressed: isBusy ? null : purchaseController.buyPro,
+                // Also off for a moment after a tap that still found no
+                // product, so repeated taps do not hammer the store.
+                onPressed: isBusy || purchaseController.buyRetryCoolingDown
+                    ? null
+                    : purchaseController.buyPro,
                 icon: isBusy
                     ? const SizedBox(
                         width: 18,
@@ -358,12 +363,13 @@ class _ProPurchasePanel extends StatelessWidget {
                 label: Text(isBusy ? l10n.coreProcessing : l10n.proBuyButton),
               ),
             ),
-            // The product could not be loaded (offline, store hiccup). Buy
-            // reloads it first, so tell the user what to check.
-            if (purchaseController.productLoadFailed) ...[
+            // The product could not be loaded. Buy reloads it first, so tell
+            // the user what to check: billing on this device, the Play
+            // country, or the connection.
+            if (unavailable != null) ...[
               const SizedBox(height: 8),
               Text(
-                l10n.purchaseProductNotReady,
+                PurchaseNotice(unavailable.noticeCode).localizedMessage(l10n),
                 key: const Key('pro-product-load-hint'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.74),

@@ -1973,6 +1973,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get purchaseBillingUnavailableMessage =>
+      'Google Play purchases aren\'t available on this device. Check that you\'re signed in to the Play Store with a Google account and that the Play Store is up to date.';
+
+  @override
   String get purchaseCanceledMessage => 'Payment canceled.';
 
   @override
@@ -2000,6 +2004,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get purchaseProductNotReady =>
       'Couldn\'t load Pro info. Check your connection and try again.';
+
+  @override
+  String get purchaseProductUnavailableInRegionMessage =>
+      'Lv Book Pro isn\'t sold in your Google Play country yet.';
 
   @override
   String purchaseRestoreError(String error) {

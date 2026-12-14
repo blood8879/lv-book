@@ -28,8 +28,10 @@ void main() {
   late _MemoryAdSettingsRepository repository;
   late FakeAnalyticsService analytics;
   late _FakeOwnedPurchasesSource owned;
+  late _FakePlayCountrySource country;
 
   setUp(() {
+    country = _FakePlayCountrySource();
     store = _FakeStore();
     repository = _MemoryAdSettingsRepository();
     analytics = FakeAnalyticsService();
@@ -48,8 +50,11 @@ void main() {
       Duration(milliseconds: 10),
       Duration(milliseconds: 20),
     ],
+    Duration buyRetryCooldown = Duration.zero,
   }) {
     return PurchaseController(
+      buyRetryCooldown: buyRetryCooldown,
+      playCountrySource: country,
       acknowledgeRetryDelays: ackRetryDelays,
       clock: clock ?? DateTime.now,
       reportedPurchasesStore: reported,
@@ -142,7 +147,7 @@ void main() {
       controller.dispose();
     });
 
-    test('Buy while the store is still unreachable reports product_not_ready '
+    test('Buy while the store is still unreachable reports store_unavailable '
         'and keeps retrying', () async {
       store.available = false;
       final controller = build(retryDelays: const [Duration(milliseconds: 10)]);
@@ -156,11 +161,270 @@ void main() {
       expect(store.availabilityChecks, queries + 1, reason: 'reloaded on tap');
       expect(store.buyCalls, 0);
       expect(analytics.named(AnalyticsEvents.proPurchaseFailed).single.params, {
-        AnalyticsParams.reason: AnalyticsValues.productNotReady,
+        AnalyticsParams.reason: AnalyticsValues.storeUnavailable,
       });
-      expect(controller.notice?.code, PurchaseNoticeCode.productNotReady);
+      expect(controller.notice?.code, PurchaseNoticeCode.billingUnavailable);
       expect(controller.productLoadFailed, isTrue);
+      expect(
+        controller.productUnavailableReason,
+        ProductUnavailableReason.storeUnavailable,
+      );
       controller.dispose();
+    });
+
+    group('2.6.5 product_not_ready split', () {
+      test('an empty answer while Play is unreachable is a timeout, not a '
+          'region', () async {
+        store.productMissing = true;
+        country.code = null;
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+        expect(
+          controller.productUnavailableReason,
+          ProductUnavailableReason.timeout,
+        );
+        expect(controller.notice?.code, PurchaseNoticeCode.productNotReady);
+
+        await controller.buyPro();
+        expect(
+          analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+          {AnalyticsParams.reason: AnalyticsValues.timeout},
+        );
+        controller.dispose();
+      });
+
+      test(
+        'a country lookup that throws or hangs also counts as no answer',
+        () async {
+          store.productMissing = true;
+          country.error = true;
+          final controller = build(
+            retryDelays: const [],
+            queryTimeout: const Duration(milliseconds: 20),
+          );
+          await controller.initialize();
+          expect(
+            controller.productUnavailableReason,
+            ProductUnavailableReason.timeout,
+          );
+
+          country
+            ..error = false
+            ..hang = true;
+          await controller.buyPro();
+          expect(
+            controller.productUnavailableReason,
+            ProductUnavailableReason.timeout,
+          );
+          controller.dispose();
+        },
+      );
+
+      test(
+        'the country is asked only when the product query is empty',
+        () async {
+          final controller = build(retryDelays: const []);
+          await controller.initialize();
+          expect(controller.proProduct, isNotNull);
+          expect(country.calls, 0);
+          controller.dispose();
+        },
+      );
+
+      test(
+        'no Pro in the Play country: product_not_found + region notice',
+        () async {
+          store.productMissing = true;
+          final controller = build(retryDelays: const []);
+          await controller.initialize();
+          expect(
+            controller.notice?.code,
+            PurchaseNoticeCode.productUnavailableInRegion,
+            reason: 'no developer-facing "Play Console" text for users',
+          );
+          expect(
+            controller.productUnavailableReason,
+            ProductUnavailableReason.productNotFound,
+          );
+
+          await controller.buyPro();
+
+          expect(store.buyCalls, 0);
+          expect(analytics.named(AnalyticsEvents.proPurchaseStart), isEmpty);
+          expect(
+            analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+            {AnalyticsParams.reason: AnalyticsValues.productNotFound},
+          );
+          expect(
+            controller.notice?.code,
+            PurchaseNoticeCode.productUnavailableInRegion,
+          );
+          controller.dispose();
+        },
+      );
+
+      test(
+        'a store that does not answer: timeout + connection notice',
+        () async {
+          store.hangProductQuery = true;
+          final controller = build(
+            retryDelays: const [],
+            queryTimeout: const Duration(milliseconds: 20),
+          );
+          await controller.initialize();
+          expect(
+            controller.productUnavailableReason,
+            ProductUnavailableReason.timeout,
+          );
+
+          await controller.buyPro();
+
+          expect(
+            analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+            {AnalyticsParams.reason: AnalyticsValues.timeout},
+          );
+          expect(controller.notice?.code, PurchaseNoticeCode.productNotReady);
+          controller.dispose();
+        },
+      );
+
+      test('a store query error counts as store_unavailable', () async {
+        store.productError = true;
+        final controller = build(retryDelays: const []);
+        await controller.initialize();
+
+        await controller.buyPro();
+
+        expect(
+          analytics.named(AnalyticsEvents.proPurchaseFailed).single.params,
+          {AnalyticsParams.reason: AnalyticsValues.storeUnavailable},
+        );
+        expect(controller.notice?.code, PurchaseNoticeCode.billingUnavailable);
+        controller.dispose();
+      });
+
+      test(
+        'each reason is logged at most once per run, however many taps',
+        () async {
+          store.available = false;
+          final controller = build(retryDelays: const []);
+          await controller.initialize();
+
+          for (var i = 0; i < 4; i++) {
+            await controller.buyPro();
+          }
+          // The account's country turns out not to have Pro: a new reason.
+          store.available = true;
+          store.productMissing = true;
+          await controller.buyPro();
+          await controller.buyPro();
+
+          expect(store.availabilityChecks, 1 + 6, reason: 'every tap reloads');
+          expect(
+            analytics
+                .named(AnalyticsEvents.proPurchaseFailed)
+                .map((e) => e.params[AnalyticsParams.reason])
+                .toList(),
+            [AnalyticsValues.storeUnavailable, AnalyticsValues.productNotFound],
+          );
+          expect(
+            controller.messageSerial,
+            greaterThanOrEqualTo(7),
+            reason: 'every tap still tells the user why',
+          );
+          expect(analytics.named(AnalyticsEvents.proPurchaseStart), isEmpty);
+          controller.dispose();
+        },
+      );
+
+      test('the old product_not_ready value is no longer sent', () {
+        expect(AnalyticsValues.all, isNot(contains('product_not_ready')));
+        expect(
+          AnalyticsValues.all,
+          containsAll(['store_unavailable', 'product_not_found', 'timeout']),
+        );
+      });
+
+      test(
+        'a failed tap blocks Buy for the cooldown (no reload, no log)',
+        () async {
+          store.available = false;
+          final controller = build(
+            retryDelays: const [],
+            buyRetryCooldown: const Duration(milliseconds: 60),
+          );
+          await controller.initialize();
+          final checks = store.availabilityChecks;
+
+          await controller.buyPro();
+          expect(controller.buyRetryCoolingDown, isTrue);
+          expect(
+            controller.purchasePending,
+            isFalse,
+            reason: 'no "processing" spinner during the cooldown',
+          );
+          final serial = controller.messageSerial;
+
+          await controller.buyPro();
+          await controller.buyPro();
+          expect(store.availabilityChecks, checks + 1, reason: 'taps ignored');
+          expect(
+            controller.messageSerial,
+            serial,
+            reason: 'no stacked notices',
+          );
+
+          var notified = false;
+          controller.addListener(() => notified = true);
+          await Future<void>.delayed(const Duration(milliseconds: 80));
+          expect(controller.buyRetryCoolingDown, isFalse);
+          expect(notified, isTrue, reason: 'the button re-enables itself');
+
+          store.available = true;
+          await controller.buyPro();
+          expect(
+            store.buyCalls,
+            1,
+            reason: 'Buy works again after the cooldown',
+          );
+          controller.dispose();
+        },
+      );
+
+      test('a successful reload on tap starts no cooldown', () async {
+        store.available = false;
+        final controller = build(
+          retryDelays: const [],
+          buyRetryCooldown: const Duration(seconds: 30),
+        );
+        await controller.initialize();
+
+        store.available = true;
+        await controller.buyPro();
+        expect(store.buyCalls, 1);
+        expect(controller.buyRetryCoolingDown, isFalse);
+        controller.dispose();
+      });
+
+      test(
+        'Restore while billing is unusable shows the device notice',
+        () async {
+          store.available = false;
+          final controller = build(retryDelays: const []);
+          await controller.initialize();
+
+          await controller.restorePurchases();
+
+          expect(
+            controller.notice?.code,
+            PurchaseNoticeCode.billingUnavailable,
+          );
+          expect(analytics.named(AnalyticsEvents.proRestore).single.params, {
+            AnalyticsParams.result: AnalyticsValues.unavailable,
+          });
+          controller.dispose();
+        },
+      );
     });
 
     test('Buy is ignored while a load is in flight', () async {
@@ -972,7 +1236,11 @@ void main() {
 
     expect(find.byKey(const Key('pro-product-load-hint')), findsOneWidget);
     expect(
-      find.text("Couldn't load Pro info. Check your connection and try again."),
+      find.text(
+        "Google Play purchases aren't available on this device. Check that "
+        "you're signed in to the Play Store with a Google account and that "
+        'the Play Store is up to date.',
+      ),
       findsWidgets,
     );
     final buy = find.widgetWithText(FilledButton, 'Buy Lv Book Pro');
@@ -988,6 +1256,58 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(store.buyCalls, 1);
     expect(find.byKey(const Key('pro-product-load-hint')), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Settings: region hint (ko) and Buy disabled during the retry '
+      'cooldown', (tester) async {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    store.productMissing = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          adsRemovedProvider.overrideWith((ref) async => false),
+          purchaseControllerProvider.overrideWith((ref) {
+            final controller = build(
+              retryDelays: const [],
+              buyRetryCooldown: const Duration(seconds: 3),
+            );
+            controller.initialize();
+            return controller;
+          }),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ko'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final hint = find.byKey(const Key('pro-product-load-hint'));
+    expect(hint, findsOneWidget);
+    expect(
+      tester.widget<Text>(hint).data,
+      l10nKo.purchaseProductUnavailableInRegionMessage,
+    );
+    final buy = find.widgetWithText(FilledButton, l10nKo.proBuyButton);
+    expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
+
+    await tester.tap(buy);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      tester.widget<FilledButton>(buy).onPressed,
+      isNull,
+      reason: 'disabled right after a tap that found no product',
+    );
+    expect(analytics.named(AnalyticsEvents.proPurchaseFailed), hasLength(1));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
     debugDefaultTargetPlatformOverride = null;
   });
 }
@@ -1036,6 +1356,9 @@ class _FakeStore implements InAppPurchase {
   bool available = true;
   bool productError = false;
   bool hangProductQuery = false;
+
+  /// The query succeeds but Play offers no Pro (not sold in this country).
+  bool productMissing = false;
   Completer<void>? productGate;
   int availabilityChecks = 0;
   int productQueries = 0;
@@ -1070,6 +1393,12 @@ class _FakeStore implements InAppPurchase {
           code: 'service_unavailable',
           message: 'offline',
         ),
+      );
+    }
+    if (productMissing) {
+      return ProductDetailsResponse(
+        productDetails: const [],
+        notFoundIDs: identifiers.toList(),
       );
     }
     return ProductDetailsResponse(
@@ -1142,5 +1471,20 @@ class _SlowReportedStore extends MemoryReportedPurchasesStore {
   Future<Set<String>> load() async {
     await gate.future;
     return super.load();
+  }
+}
+
+class _FakePlayCountrySource implements PlayCountrySource {
+  String? code = 'KR';
+  bool error = false;
+  bool hang = false;
+  int calls = 0;
+
+  @override
+  Future<String?> countryCode() async {
+    calls++;
+    if (hang) await Completer<void>().future;
+    if (error) throw StateError('billing config failed');
+    return code;
   }
 }

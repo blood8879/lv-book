@@ -3370,6 +3370,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Managing 1 site} other{Managing {count} sites}}'**
   String projectSummaryTitle(int count);
 
+  /// Buy Pro tapped, but Google Play billing cannot be used on this device or account (no Google account, Play Store missing or outdated). Also the hint under the Buy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play purchases aren\'t available on this device. Check that you\'re signed in to the Play Store with a Google account and that the Play Store is up to date.'**
+  String get purchaseBillingUnavailableMessage;
+
   /// No description provided for @purchaseCanceledMessage.
   ///
   /// In en, this message translates to:
@@ -3417,6 +3423,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load Pro info. Check your connection and try again.'**
   String get purchaseProductNotReady;
+
+  /// Buy Pro tapped, but Google Play does not offer the Pro product to this account (its Play country is not in the product's availability list). Also the hint under the Buy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Lv Book Pro isn\'t sold in your Google Play country yet.'**
+  String get purchaseProductUnavailableInRegionMessage;
 
   /// No description provided for @purchaseRestoreError.
   ///

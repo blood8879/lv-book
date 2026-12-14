@@ -49,3 +49,25 @@ class AndroidOwnedPurchasesSource implements OwnedPurchasesSource {
     return OwnedPurchasesResult.success(response.pastPurchases);
   }
 }
+
+/// Play's billing country for the signed-in account. Used only to tell
+/// "Play answered: Pro is not sold here" from "Play did not really answer"
+/// when the product query comes back empty: the Android plugin turns every
+/// non-OK product query response (network error, service unavailable, ...)
+/// into an empty result without the response code. Injectable for tests.
+abstract class PlayCountrySource {
+  /// The account's Play country (ISO 3166-1 alpha-2), or null / empty when
+  /// Play could not be reached. May throw (treated as unreachable).
+  Future<String?> countryCode();
+}
+
+/// Google Play implementation: `InAppPurchase.countryCode`, which on Android
+/// is `BillingClient.getBillingConfigAsync`.
+class AndroidPlayCountrySource implements PlayCountrySource {
+  final InAppPurchase _inAppPurchase;
+
+  AndroidPlayCountrySource(this._inAppPurchase);
+
+  @override
+  Future<String?> countryCode() => _inAppPurchase.countryCode();
+}
