@@ -1973,6 +1973,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get purchaseBillingUnavailableMessage =>
+      'Google Play purchases aren\'t available on this device. Check that you\'re signed in to the Play Store with a Google account and that the Play Store is up to date, then reopen the app.';
+
+  @override
   String get purchaseCanceledMessage => 'Payment canceled.';
 
   @override

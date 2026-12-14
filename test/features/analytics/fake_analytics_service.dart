@@ -75,6 +75,16 @@ void expectSafeAnalyticsParam(String event, String key, Object? value) {
   expect(isValidAnalyticsName(key), isTrue, reason: '$event.$key');
   if (value is bool || value is num) return;
   expect(value, isA<String>(), reason: '$event.$key has type');
+  // Play billing country (pro_purchase_failed{product_not_found}): a fixed
+  // two-letter code from Play, never user text.
+  if (key == AnalyticsParams.country) {
+    expect(
+      isValidAnalyticsCountry(value! as String),
+      isTrue,
+      reason: '$event.$key = "$value" is not a country code',
+    );
+    return;
+  }
   expect(
     AnalyticsValues.all,
     contains(value),

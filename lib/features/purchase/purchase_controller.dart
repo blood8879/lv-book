@@ -34,6 +34,46 @@ enum PurchaseNoticeCode {
   proActivated,
   purchaseError,
   canceled,
+
+  /// Google Play billing cannot be used on this device / account (no Google
+  /// account, Play Store missing or out of date, billing not supported).
+  billingUnavailable,
+}
+
+/// Why the Pro product is missing after the last load. Also the
+/// `pro_purchase_failed` reason of a Buy tap without a product.
+enum ProductUnavailableReason {
+  /// `isAvailable()` false, or the store answered the query with an error
+  /// (or threw): billing is not usable on this device / account right now.
+  storeUnavailable,
+
+  /// The query returned no Pro product while Play itself answered (it
+  /// reported the account's billing country): Pro is not sold in that
+  /// country.
+  productNotFound,
+
+  /// Play did not really answer: the query timed out, or it came back empty
+  /// and Play's billing country could not be read either (offline, weak
+  /// signal; the plugin hides the query's response code).
+  timeout;
+
+  /// `pro_purchase_failed.reason` value.
+  String get analyticsReason => switch (this) {
+    storeUnavailable => AnalyticsValues.storeUnavailable,
+    productNotFound => AnalyticsValues.productNotFound,
+    timeout => AnalyticsValues.timeout,
+  };
+
+  /// What the user is told (tap notice and the hint under the Buy button).
+  /// product_not_found gets the connection notice, not a "not sold in your
+  /// country" one: the Android plugin hides the product query's response
+  /// code, so a transient query failure in a country where Pro is sold
+  /// cannot be ruled out (PR #7 cross-check M1). The analytics reason (with
+  /// `country`) still records it.
+  PurchaseNoticeCode get noticeCode => switch (this) {
+    storeUnavailable => PurchaseNoticeCode.billingUnavailable,
+    productNotFound || timeout => PurchaseNoticeCode.productNotReady,
+  };
 }
 
 @immutable
@@ -78,6 +118,8 @@ class PurchaseNotice {
             ? this.detail!
             : l10n.purchaseFailedMessage,
       PurchaseNoticeCode.canceled => l10n.purchaseCanceledMessage,
+      PurchaseNoticeCode.billingUnavailable =>
+        l10n.purchaseBillingUnavailableMessage,
     };
   }
 
@@ -138,6 +180,19 @@ class PurchaseController extends ChangeNotifier {
   Timer? _productRetryTimer;
   int _productRetryAttempt = 0;
   bool _productLoadFailed = false;
+
+  /// Why the last load produced no product (null after a successful load).
+  ProductUnavailableReason? _productUnavailableReason;
+
+  /// Reasons already logged as `pro_purchase_failed` in this run: each one
+  /// at most once per app run, however often Buy is tapped.
+  final _loggedUnavailableReasons = <ProductUnavailableReason>{};
+
+  /// After a Buy tap whose reload still found no product, Buy is ignored
+  /// (and the button disabled) for this long, so repeated taps do not
+  /// hammer the store or stack notices.
+  final Duration buyRetryCooldown;
+  Timer? _buyRetryCooldownTimer;
   bool _entitlementSyncStarted = false;
   final _queryTimers = <Timer>{};
 
@@ -219,6 +274,11 @@ class PurchaseController extends ChangeNotifier {
   ProductDetails? _purchaseStartProduct;
 
   OwnedPurchasesSource? _ownedPurchasesSource;
+  PlayCountrySource? _playCountrySource;
+
+  /// Play billing country from the last successful country lookup
+  /// (`country` of `pro_purchase_failed{product_not_found}`).
+  String? _playCountry;
 
   /// Bumped whenever the purchase stream grants Pro, so an owned-purchases
   /// snapshot taken before that grant never revokes it.
@@ -250,7 +310,10 @@ class PurchaseController extends ChangeNotifier {
     this.clock = DateTime.now,
     this.acknowledgeRetryDelays = defaultAcknowledgeRetryDelays,
     this.launchEchoWait = const Duration(milliseconds: 1500),
-  }) : reportedPurchasesStore =
+    this.buyRetryCooldown = const Duration(seconds: 3),
+    PlayCountrySource? playCountrySource,
+  }) : _playCountrySource = playCountrySource,
+       reportedPurchasesStore =
            reportedPurchasesStore ?? MemoryReportedPurchasesStore(),
        _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
        _ownedPurchasesSource = ownedPurchasesSource;
@@ -277,6 +340,17 @@ class PurchaseController extends ChangeNotifier {
   /// unavailable, query error, product missing, timeout). The UI shows a
   /// connection hint; Buy reloads the product before purchasing.
   bool get productLoadFailed => !_loading && _productLoadFailed;
+
+  /// Why the product is missing while [productLoadFailed]; null otherwise.
+  /// Without a load (the purchase stream could not even be subscribed) the
+  /// reason falls back to storeUnavailable, as on a Buy tap.
+  ProductUnavailableReason? get productUnavailableReason => productLoadFailed
+      ? (_productUnavailableReason ?? ProductUnavailableReason.storeUnavailable)
+      : null;
+
+  /// Buy was just tapped and the product still could not be loaded: Buy is
+  /// disabled for [buyRetryCooldown].
+  bool get buyRetryCoolingDown => _buyRetryCooldownTimer?.isActive ?? false;
 
   /// A purchase or restore is in progress (including the moments before the
   /// Play sheet opens); Buy and Restore stay disabled.
@@ -358,43 +432,71 @@ class PurchaseController extends ChangeNotifier {
     _notify();
 
     PurchaseNotice? failure;
+    ProductUnavailableReason? reason;
     try {
       _storeAvailable = await _bounded(_inAppPurchase.isAvailable());
       if (!_storeAvailable) {
+        reason = ProductUnavailableReason.storeUnavailable;
         failure = const PurchaseNotice(PurchaseNoticeCode.storeUnavailable);
       } else {
         final response = await _bounded(
           _inAppPurchase.queryProductDetails({proProductId}),
         );
         if (response.error != null) {
+          reason = ProductUnavailableReason.storeUnavailable;
           failure = PurchaseNotice(
             PurchaseNoticeCode.productLoadError,
             response.error!.message,
           );
         } else if (response.productDetails.isEmpty) {
-          failure = const PurchaseNotice(
-            PurchaseNoticeCode.productNotFound,
-            proProductId,
-          );
+          if (await _playAnswered()) {
+            reason = ProductUnavailableReason.productNotFound;
+            failure = const PurchaseNotice(PurchaseNoticeCode.productNotReady);
+          } else {
+            reason = ProductUnavailableReason.timeout;
+            failure = const PurchaseNotice(PurchaseNoticeCode.productNotReady);
+          }
         } else {
           _proProduct = response.productDetails.first;
         }
       }
     } on TimeoutException {
+      reason = ProductUnavailableReason.timeout;
       failure = const PurchaseNotice(
         PurchaseNoticeCode.storeInitError,
         'timeout',
       );
     } catch (error) {
+      reason = ProductUnavailableReason.storeUnavailable;
       failure = PurchaseNotice(PurchaseNoticeCode.storeInitError, '$error');
     }
 
     final ok = _proProduct != null;
     _loading = false;
     _productLoadFailed = !ok;
+    _productUnavailableReason = ok
+        ? null
+        : (reason ?? ProductUnavailableReason.storeUnavailable);
     if (!ok && reportFailure && failure != null) _setMessage(failure);
     _notify();
     return ok;
+  }
+
+  /// Whether Play answered for this account (its billing country could be
+  /// read; kept in [_playCountry] for the product_not_found log). Never
+  /// throws; a failure, timeout or empty country counts as no answer.
+  Future<bool> _playAnswered() async {
+    try {
+      final source = _playCountrySource ??= AndroidPlayCountrySource(
+        _inAppPurchase,
+      );
+      final country = await _bounded(source.countryCode());
+      if (country == null || country.isEmpty) return false;
+      _playCountry = country.toUpperCase();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Like `future.timeout(productQueryTimeout)`, but the timer is cancelled
@@ -537,7 +639,7 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> buyPro() async {
-    if (purchasePending || _loading) return;
+    if (purchasePending || _loading || buyRetryCoolingDown) return;
     _buyStarting = true;
     _notify();
     try {
@@ -566,8 +668,23 @@ class PurchaseController extends ChangeNotifier {
     if (_disposed || _purchasePending || _restoreInProgress) return;
     final product = _proProduct;
     if (product == null) {
-      _logPurchaseFailed(AnalyticsValues.productNotReady);
-      _setMessage(const PurchaseNotice(PurchaseNoticeCode.productNotReady));
+      final reason =
+          _productUnavailableReason ??
+          ProductUnavailableReason.storeUnavailable;
+      // Once per reason per app run: repeated taps on a device that cannot
+      // buy are one finding, not one failure per tap.
+      if (_loggedUnavailableReasons.add(reason)) {
+        // product_not_found carries Play's billing country, so a "not found"
+        // in a country where Pro is sold stands out in GA4 (cross-check M1).
+        _logPurchaseFailed(
+          reason.analyticsReason,
+          country: reason == ProductUnavailableReason.productNotFound
+              ? _playCountry
+              : null,
+        );
+      }
+      _startBuyRetryCooldown();
+      _setMessage(PurchaseNotice(reason.noticeCode));
       _notify();
       return;
     }
@@ -629,6 +746,18 @@ class PurchaseController extends ChangeNotifier {
       if (_disposed) return;
     }
     await _settleFailedLaunch(echo);
+  }
+
+  void _startBuyRetryCooldown() {
+    _buyRetryCooldownTimer?.cancel();
+    if (buyRetryCooldown <= Duration.zero) {
+      _buyRetryCooldownTimer = null;
+      return;
+    }
+    _buyRetryCooldownTimer = Timer(buyRetryCooldown, () {
+      _buyRetryCooldownTimer = null;
+      _notify();
+    });
   }
 
   /// The single outcome of a launch that did not open the Play sheet, from
@@ -756,7 +885,14 @@ class PurchaseController extends ChangeNotifier {
       _finishRestore();
       _purchasePending = false;
       _logRestore(AnalyticsValues.unavailable);
-      _setMessage(const PurchaseNotice(PurchaseNoticeCode.storeUnavailable));
+      // Same guidance as Buy: offline (timeout) vs billing not usable here.
+      _setMessage(
+        PurchaseNotice(
+          _productUnavailableReason == ProductUnavailableReason.timeout
+              ? PurchaseNoticeCode.productNotReady
+              : PurchaseNoticeCode.billingUnavailable,
+        ),
+      );
       _notify();
       return;
     }
@@ -838,10 +974,11 @@ class PurchaseController extends ChangeNotifier {
     {AnalyticsParams.result: result},
   );
 
-  void _logPurchaseFailed(String reason) => analytics.logEvent(
-    AnalyticsEvents.proPurchaseFailed,
-    {AnalyticsParams.reason: reason},
-  );
+  void _logPurchaseFailed(String reason, {String? country}) =>
+      analytics.logEvent(AnalyticsEvents.proPurchaseFailed, {
+        AnalyticsParams.reason: reason,
+        if (country != null) AnalyticsParams.country: country,
+      });
 
   Future<bool> _alreadyPro() async {
     try {
@@ -1166,6 +1303,7 @@ class PurchaseController extends ChangeNotifier {
     _disposed = true;
     _restoreTimer?.cancel();
     _productRetryTimer?.cancel();
+    _buyRetryCooldownTimer?.cancel();
     for (final timer in _acknowledgeRetryTimers) {
       timer.cancel();
     }

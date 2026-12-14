@@ -1843,6 +1843,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get purchaseBillingUnavailableMessage =>
+      '이 기기에서는 Google Play 결제를 사용할 수 없습니다. Play 스토어에 Google 계정으로 로그인되어 있는지, Play 스토어가 최신 버전인지 확인한 뒤 앱을 다시 열어 주세요.';
+
+  @override
   String get purchaseCanceledMessage => '결제가 취소되었습니다.';
 
   @override

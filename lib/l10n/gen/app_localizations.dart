@@ -3370,6 +3370,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Managing 1 site} other{Managing {count} sites}}'**
   String projectSummaryTitle(int count);
 
+  /// Buy Pro tapped, but Google Play billing cannot be used on this device or account (no Google account, Play Store missing or outdated). Also the hint under the Buy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play purchases aren\'t available on this device. Check that you\'re signed in to the Play Store with a Google account and that the Play Store is up to date, then reopen the app.'**
+  String get purchaseBillingUnavailableMessage;
+
   /// No description provided for @purchaseCanceledMessage.
   ///
   /// In en, this message translates to:
