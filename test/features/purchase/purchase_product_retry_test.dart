@@ -675,9 +675,16 @@ void main() {
       store.emit([_pro(PurchaseStatus.error)]);
       await Future<void>.delayed(Duration.zero);
 
-      expect(analytics.named(AnalyticsEvents.proPurchaseFailed).single.params, {
-        AnalyticsParams.reason: AnalyticsValues.error,
-      });
+      final params = analytics
+          .named(AnalyticsEvents.proPurchaseFailed)
+          .single
+          .params;
+      expect(params[AnalyticsParams.reason], AnalyticsValues.error);
+      expect(
+        AnalyticsValues.billingCodes,
+        contains(params[AnalyticsParams.code]),
+        reason: '2.6.6: the Play response code rides along',
+      );
       expect(analytics.named(AnalyticsEvents.proPurchaseCancelled), isEmpty);
       controller.dispose();
     });

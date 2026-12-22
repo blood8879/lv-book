@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
@@ -66,6 +67,106 @@ void main() {
   ];
 
   int count(String event) => analytics.named(event).length;
+
+  List<Object?> codes() => [
+    for (final e in analytics.named(AnalyticsEvents.proPurchaseFailed))
+      e.params[AnalyticsParams.code],
+  ];
+
+  group('2.6.6 Play response code on pro_purchase_failed', () {
+    test('every BillingResponse maps to an allowed snake_case value', () {
+      for (final response in BillingResponse.values) {
+        final code = PurchaseController.billingCodeOf(
+          _echo(PurchaseStatus.error, response),
+        );
+        expect(AnalyticsValues.all, contains(code), reason: '$response');
+        expect(code, matches(RegExp(r'^[a-z_]+$')));
+      }
+      expect(
+        PurchaseController.billingCodeOf(
+          _echo(PurchaseStatus.error, BillingResponse.itemUnavailable),
+        ),
+        'item_unavailable',
+      );
+      expect(
+        PurchaseController.billingCodeOf(
+          _echo(PurchaseStatus.error, BillingResponse.error),
+        ),
+        AnalyticsValues.error,
+      );
+      expect(
+        PurchaseController.billingCodeOf(null),
+        AnalyticsValues.codeUnknown,
+      );
+    });
+
+    test("a failed launch carries the copy's code", () async {
+      final controller = await ready();
+      store.buyResult = false;
+      store.echoAfterBuy = _echo(
+        PurchaseStatus.error,
+        BillingResponse.developerError,
+      );
+
+      await controller.buyPro();
+      await settle();
+
+      expect(analytics.named(AnalyticsEvents.proPurchaseFailed).single.params, {
+        AnalyticsParams.reason: AnalyticsValues.error,
+        AnalyticsParams.code: 'developer_error',
+      });
+      controller.dispose();
+    });
+
+    test('an error after the sheet opened carries its code', () async {
+      final controller = await ready();
+      await controller.buyPro();
+      store.emit([
+        _echo(PurchaseStatus.error, BillingResponse.itemUnavailable),
+      ]);
+      await settle();
+
+      expect(failures(), [AnalyticsValues.error]);
+      expect(codes(), ['item_unavailable']);
+      controller.dispose();
+    });
+
+    test('no copy -> start_failed with code unknown', () async {
+      final controller = await ready();
+      store.buyResult = false;
+      await controller.buyPro();
+
+      expect(failures(), [AnalyticsValues.startFailed]);
+      expect(codes(), [AnalyticsValues.codeUnknown]);
+      controller.dispose();
+    });
+
+    test('a launch that throws -> start_failed with code exception', () async {
+      final controller = await ready();
+      store.buyThrows = PlatformException(code: 'ACTIVITY_UNAVAILABLE');
+      await controller.buyPro();
+
+      expect(failures(), [AnalyticsValues.startFailed]);
+      expect(codes(), [AnalyticsValues.codeException]);
+      expect(notices, [PurchaseNoticeCode.startError]);
+      controller.dispose();
+    });
+
+    test('already owned carries item_already_owned', () async {
+      final controller = await ready();
+      store.buyResult = false;
+      store.echoAfterBuy = _echo(
+        PurchaseStatus.error,
+        BillingResponse.itemAlreadyOwned,
+      );
+      await controller.buyPro();
+      await settle(20);
+
+      expect(failures(), [AnalyticsValues.alreadyOwned]);
+      expect(codes(), ['item_already_owned']);
+      controller.dispose();
+    });
+  });
 
   group('failed launch (Play sheet never opened)', () {
     test('real order: result first, then the copy -> one outcome with the '
@@ -486,6 +587,9 @@ class _FakeStore implements InAppPurchase {
   final _controller = StreamController<List<PurchaseDetails>>.broadcast();
   final completed = <PurchaseDetails>[];
   bool buyResult = true;
+
+  /// `buyNonConsumable` throws this (plugin error, e.g. no activity).
+  Object? buyThrows;
   int buyCalls = 0;
 
   /// Emitted on the stream while `buyNonConsumable` is still running (e.g.
@@ -524,6 +628,8 @@ class _FakeStore implements InAppPurchase {
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     buyCalls++;
+    final error = buyThrows;
+    if (error != null) throw error;
     final during = echoDuringBuy;
     if (during != null) {
       emit([during]);

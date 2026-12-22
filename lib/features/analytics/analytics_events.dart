@@ -29,7 +29,7 @@
 /// | `purchase` (GA4)          | `currency`, `value`, `items`, `transaction_id`      | `AnalyticsService.logPurchase`, only together with `pro_purchase_success`; value/currency = price saved when the purchase was started; skipped without an order ID (promo code) |
 /// | `pro_restored`            | `source` (store_sync/restore)                       | unacknowledged Pro found by the startup sync or Restore that was not started here within 7 days (other device, no or older start record, start cancelled). Never a GA4 `purchase`. Once per order ID (persisted) |
 /// | `pro_purchase_cancelled`  | –                                                   | purchase stream: user closed the Play payment sheet |
-/// | `pro_purchase_failed`     | `reason` (error/start_failed/already_owned; store_unavailable/product_not_found/timeout), `country` (product_not_found only: Play billing country, e.g. KR) | `PurchaseController`, once per `pro_purchase_start`. store_unavailable / product_not_found / timeout: Buy tapped while the Pro product could not be loaded (no `pro_purchase_start`; each reason at most once per app run; before 2.6.5 all three were `product_not_ready`, once per tap). A launch that does not open the Play sheet waits up to 1.5 s for Play's copy of the result on the purchase stream and takes its code (error / already_owned, or `pro_purchase_cancelled`); start_failed = no copy. A copy that arrives before the launch call returns (plugin reconnect + relaunch) is not an outcome. already_owned = Play says the account owns Pro: the app syncs owned purchases and grants it (cancel is `pro_purchase_cancelled`) |
+/// | `pro_purchase_failed`     | `reason` (error/start_failed/already_owned; store_unavailable/product_not_found/timeout), `country` (product_not_found only: Play billing country, e.g. KR), `code` (error/start_failed/already_owned: Play BillingResponseCode in snake_case, e.g. item_unavailable, developer_error; unknown = no result copy, exception = the launch threw; 2.6.6) | `PurchaseController`, once per `pro_purchase_start`. store_unavailable / product_not_found / timeout: Buy tapped while the Pro product could not be loaded (no `pro_purchase_start`; each reason at most once per app run; before 2.6.5 all three were `product_not_ready`, once per tap). A launch that does not open the Play sheet waits up to 1.5 s for Play's copy of the result on the purchase stream and takes its code (error / already_owned, or `pro_purchase_cancelled`); start_failed = no copy. A copy that arrives before the launch call returns (plugin reconnect + relaunch) is not an outcome. already_owned = Play says the account owns Pro: the app syncs owned purchases and grants it (cancel is `pro_purchase_cancelled`) |
 /// | `pro_restore`             | `result` (restored/nothing/pending/error/unavailable) | `PurchaseController.restorePurchases` |
 /// | `review_prompt_requested` | `success`                                           | `ReviewPromptCoordinator.requestReview` |
 /// | `rewarded_ad_offer`       | `feature` (profile_pdf)                             | export screen: Pro/ad choice sheet with the ad option |
@@ -141,6 +141,9 @@ abstract final class AnalyticsParams {
   static const gate = 'gate';
   static const reason = 'reason';
 
+  /// pro_purchase_failed: Play's BillingResponseCode ([AnalyticsValues.billingCodes]).
+  static const code = 'code';
+
   /// pro_purchase_failed{product_not_found}: Play billing country (ISO
   /// 3166-1 alpha-2, from Play, never typed by the user).
   static const country = 'country';
@@ -232,6 +235,31 @@ abstract final class AnalyticsValues {
   static const productNotFound = 'product_not_found';
   static const alreadyOwned = 'already_owned';
 
+  /// pro_purchase_failed.code (2.6.6): Google Play's BillingResponseCode
+  /// for error / start_failed / already_owned, as snake_case names of
+  /// `BillingResponse` (fixed strings, see [billingCodes]). `unknown` = the
+  /// launch failed without a result copy; `exception` = the launch threw
+  /// (plugin error, e.g. no activity). Play's ERROR is the shared `error`.
+  static const codeUnknown = 'unknown';
+  static const codeException = 'exception';
+  static const billingCodes = {
+    'service_timeout',
+    'feature_not_supported',
+    'service_disconnected',
+    'ok',
+    'user_canceled',
+    'service_unavailable',
+    'billing_unavailable',
+    'item_unavailable',
+    'developer_error',
+    // BillingResponse.error is the existing [error] value ('error').
+    'item_already_owned',
+    'item_not_owned',
+    'network_error',
+    codeUnknown,
+    codeException,
+  };
+
   // pro_restore.result (also error / unavailable / pending above)
   static const restored = 'restored';
   static const nothing = 'nothing';
@@ -313,6 +341,7 @@ abstract final class AnalyticsValues {
     storeUnavailable,
     productNotFound,
     alreadyOwned,
+    ...billingCodes,
     restored,
     nothing,
     pending,

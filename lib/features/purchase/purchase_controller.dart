@@ -709,7 +709,10 @@ class PurchaseController extends ChangeNotifier {
       _launchInFlight = false;
       _launchEcho = null;
       if (_closeAttempt()) {
-        _logPurchaseFailed(AnalyticsValues.startFailed);
+        _logPurchaseFailed(
+          AnalyticsValues.startFailed,
+          code: AnalyticsValues.codeException,
+        );
         _purchasePending = false;
         _setMessage(PurchaseNotice(PurchaseNoticeCode.startError, '$error'));
       }
@@ -767,7 +770,10 @@ class PurchaseController extends ChangeNotifier {
     if (!_attemptOpen) return;
     if (echo == null) {
       _closeAttempt();
-      _logPurchaseFailed(AnalyticsValues.startFailed);
+      _logPurchaseFailed(
+        AnalyticsValues.startFailed,
+        code: AnalyticsValues.codeUnknown,
+      );
       _purchasePending = false;
       _setMessage(const PurchaseNotice(PurchaseNoticeCode.startFailed));
     } else if (echo.status == PurchaseStatus.canceled) {
@@ -780,7 +786,7 @@ class PurchaseController extends ChangeNotifier {
       await _handleAlreadyOwned(echo);
     } else {
       _closeAttempt();
-      _logPurchaseFailed(AnalyticsValues.error);
+      _logPurchaseFailed(AnalyticsValues.error, code: billingCodeOf(echo));
       _purchasePending = false;
       _setMessage(
         PurchaseNotice(PurchaseNoticeCode.purchaseError, echo.error?.message),
@@ -834,7 +840,12 @@ class PurchaseController extends ChangeNotifier {
   /// Nothing was bought now: the start record of this attempt is dropped so
   /// the found order is never counted as a new sale.
   Future<void> _handleAlreadyOwned(PurchaseDetails purchase) async {
-    if (_closeAttempt()) _logPurchaseFailed(AnalyticsValues.alreadyOwned);
+    if (_closeAttempt()) {
+      _logPurchaseFailed(
+        AnalyticsValues.alreadyOwned,
+        code: billingCodeOf(purchase),
+      );
+    }
     // Buy and Restore stay locked while the owned purchases are checked.
     _purchasePending = true;
     _notify();
@@ -974,11 +985,28 @@ class PurchaseController extends ChangeNotifier {
     {AnalyticsParams.result: result},
   );
 
-  void _logPurchaseFailed(String reason, {String? country}) =>
+  void _logPurchaseFailed(String reason, {String? country, String? code}) =>
       analytics.logEvent(AnalyticsEvents.proPurchaseFailed, {
         AnalyticsParams.reason: reason,
         if (country != null) AnalyticsParams.country: country,
+        if (code != null) AnalyticsParams.code: code,
       });
+
+  /// Play's BillingResponseCode of a failed purchase result as an analytics
+  /// value (`item_unavailable`, `developer_error`, ...). The Android plugin
+  /// puts `BillingResponse.<name>` in [IAPError.message]; anything else
+  /// (iOS, no error) is `unknown`.
+  @visibleForTesting
+  static String billingCodeOf(PurchaseDetails? purchase) {
+    final message = purchase?.error?.message;
+    for (final response in BillingResponse.values) {
+      if (response.toString() == message) return _snakeCase(response.name);
+    }
+    return AnalyticsValues.codeUnknown;
+  }
+
+  static String _snakeCase(String camel) =>
+      camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
 
   Future<bool> _alreadyPro() async {
     try {
@@ -1253,7 +1281,10 @@ class PurchaseController extends ChangeNotifier {
             await _handleAlreadyOwned(purchase);
             break;
           } else if (_closeAttempt() || !_isLaunchEcho(purchase)) {
-            _logPurchaseFailed(AnalyticsValues.error);
+            _logPurchaseFailed(
+              AnalyticsValues.error,
+              code: billingCodeOf(purchase),
+            );
           } else {
             // The stream's copy of a launch failure already logged (and
             // shown) as start_failed.
